@@ -44,6 +44,7 @@
   #controls { position:absolute; right:2%; bottom:3%; z-index:8; display:flex; gap:8px; opacity:0; pointer-events:none; transition:opacity .7s; }
   #controls.show { opacity:1; pointer-events:auto; }
   .btn { border:1px solid rgba(255,170,210,.45); background:rgba(30,10,22,.7); color:#ffe4f1; padding:8px 16px; border-radius:999px; font-size:13px; letter-spacing:1px; cursor:pointer; white-space:nowrap; }
+  .iconBtn { width:38px; height:38px; padding:0; border-radius:50%; font-size:17px; line-height:1; display:inline-flex; align-items:center; justify-content:center; }
 
   #rotateHint { position:fixed; left:50%; bottom:calc(10px + env(safe-area-inset-bottom)); transform:translateX(-50%); color:#cbb8c6; font-size:12.5px; letter-spacing:1px; z-index:9; display:none; text-align:center; width:92vw; }
   @media (orientation:portrait) { #rotateHint { display:block; } }
@@ -80,10 +81,10 @@
   <div id="merry"></div>
   <div id="bless"></div>
   <div id="controls">
-    <button class="btn" id="replayBtn">再看一次</button>
-    <button class="btn" id="landBtn">横屏</button>
-    <button class="btn" id="shareBtn">送给朋友</button>
-    <button class="btn" id="musicBtn">音乐：开</button>
+    <button class="btn iconBtn" id="replayBtn" title="再看一次">↻</button>
+    <button class="btn iconBtn" id="landBtn" title="横屏">⛶</button>
+    <button class="btn iconBtn" id="shareBtn" title="送给朋友">♥</button>
+    <button class="btn iconBtn" id="musicBtn" title="音乐">♪</button>
   </div>
 </div>
 <div id="rotateHint">横屏观看，效果和原视频一样</div>
@@ -214,10 +215,10 @@ function glInit(){
       float glow = exp(-r2 * 14.0);
       float a = (core * 0.38 + glow * 0.20) * vA;
       if(a < 0.003) discard;
-      float lum = dot(vCol, vec3(0.299, 0.587, 0.114)); vec3 sat = clamp(mix(vec3(lum), vCol, 2.2), 0.0, 1.0); gl_FragColor = vec4(sat * vec3(1.0, 0.46, 0.64) * (0.40 + core * 0.38), a); }`;
+      float lum = dot(vCol, vec3(0.299, 0.587, 0.114)); vec3 sat = clamp(mix(vec3(lum), vCol, 2.6), 0.0, 1.0); gl_FragColor = vec4(sat * vec3(1.0, 0.38, 0.55) * (0.44 + core * 0.40), a); }`;
   const fvs = `attribute vec2 aXY; varying vec2 vUv; void main(){ vUv = aXY * 0.5 + 0.5; gl_Position = vec4(aXY, 0.0, 1.0); }`;
   const ffs = `precision mediump float; varying vec2 vUv; uniform sampler2D uTex; uniform float uFade; uniform float uTone;
-    void main(){ vec4 c = texture2D(uTex, vUv); vec3 col = c.rgb * uFade; if(uTone > 0.5){ col = vec3(1.0) - exp(-col * 1.35); float lum = dot(col, vec3(0.299, 0.587, 0.114)); col = clamp(mix(vec3(lum), col, 1.9), 0.0, 1.0) * vec3(1.0, 0.48, 0.66); } gl_FragColor = vec4(col, c.a * uFade); }`;
+    void main(){ vec4 c = texture2D(uTex, vUv); vec3 col = c.rgb * uFade; if(uTone > 0.5){ col = vec3(1.0) - exp(-col * 1.35); float lum = dot(col, vec3(0.299, 0.587, 0.114)); col = clamp(mix(vec3(lum), col, 2.3), 0.0, 1.0) * vec3(1.0, 0.40, 0.58); } gl_FragColor = vec4(col, c.a * uFade); }`;
   function prog(v, f){
     function sh(type, src){ const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; }
     const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, v)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, f));
@@ -369,7 +370,7 @@ function glSelfTest(){
 
 const NP = GL_OK ? 15000 : 3300;
 const parts = [];
-const COLORS = ["#f72585","#ff2e88","#e84393","#ff5f9e","#d6336c","#ff8c42","#b565d8"];
+const COLORS = ["#e6007e","#f72585","#d6336c","#ff2e88","#c9184a","#ff8c42","#a4133c"];
 function pickColor(){ const r = Math.random(); return r < .55 ? COLORS[Math.floor(rnd(0,3))] : (r < .85 ? COLORS[Math.floor(rnd(3,5))] : (r < .93 ? COLORS[5] : COLORS[6])); }
 const sprites = {};
 function makeSprite(col){ const c = document.createElement("canvas"); c.width = c.height = 48; const g = c.getContext("2d"); const gr = g.createRadialGradient(24,24,0,24,24,24); gr.addColorStop(0,"#ffffff"); gr.addColorStop(.28,col); gr.addColorStop(1,"rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(0,0,48,48); return c; }
@@ -985,7 +986,7 @@ stage.addEventListener("click", e => { if(!playing && e.target === scene) startS
 document.getElementById("replayBtn").addEventListener("click", () => { playing = false; stopMusic(); setTimeout(startShow, 60); });
 document.getElementById("musicBtn").addEventListener("click", function(){
   musicOn = !musicOn;
-  this.textContent = musicOn ? "音乐：开" : "音乐：关";
+  this.textContent = musicOn ? "♪" : "✕"; this.style.opacity = musicOn ? "1" : ".45";
   if(musicOn) startMusic(); else stopMusic();
 });
 
