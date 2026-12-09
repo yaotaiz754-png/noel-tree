@@ -145,9 +145,17 @@ let CX, TOPY, BASEY, BASEW;
 function layoutTree(){
   CX = SW * .50; TOPY = SH * .145; BASEY = SH * .93; BASEW = SW * .345;
 }
-function coneR(v){ // v: 0 top .. 1 bottom, radius with 7 layered bands
-  const band = Math.sin(v * Math.PI * 7) * .06;
+let bandMix = 0; // 0 = fine 27 bands (dark cone), 1 = coarse 7 scallops (lit)
+function coneR(v){
+  const fine = Math.sin(v * Math.PI * 27) * .02;
+  const coarse = Math.sin(v * Math.PI * 7) * .06;
+  const band = fine * (1-bandMix) + coarse * bandMix;
   return (BASEW/2) * Math.pow(v, .92) * (1 + band * v);
+}
+function helixPos(f){ // f: 0 bottom .. 1 top, 2.5 turns
+  const v = 1-f, ang = f * Math.PI * 5 + Math.PI * .5;
+  const r = coneR(v) * 1.02;
+  return { x: CX + Math.cos(ang)*r, y: TOPY + (BASEY-TOPY)*v + Math.sin(ang)*r*.16, ang, v };
 }
 function treePos(p, rot){
   const v = p.v, ang = p.ang + rot, r = coneR(v) * p.rad;
@@ -163,7 +171,7 @@ const COLORS = ["#ffb7d9","#ff8fc7","#ffd3e8","#ffffff","#f4f6ff","#ffd98a"];
 function pickColor(){ const r = Math.random(); return r < .55 ? COLORS[Math.floor(rnd(0,3))] : (r < .9 ? COLORS[Math.floor(rnd(3,5))] : COLORS[5]); }
 const sprites = {};
 function makeSprite(col){ const c = document.createElement("canvas"); c.width = c.height = 48; const g = c.getContext("2d"); const gr = g.createRadialGradient(24,24,0,24,24,24); gr.addColorStop(0,"#ffffff"); gr.addColorStop(.28,col); gr.addColorStop(1,"rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(0,0,48,48); return c; }
-COLORS.forEach(c => sprites[c] = makeSprite(c)); sprites["#ff9fd0"] = makeSprite("#ff9fd0"); sprites["#ff8fc7"] = makeSprite("#ff8fc7");
+COLORS.forEach(c => sprites[c] = makeSprite(c)); sprites["#ff9fd0"] = makeSprite("#ff9fd0"); sprites["#ff8fc7"] = makeSprite("#ff8fc7"); sprites["#c14b8f"] = makeSprite("#c14b8f"); sprites["#a83a78"] = makeSprite("#a83a78");
 function drawSprite(col, x, y, size){ const s = sprites[col] || sprites["#ffffff"]; const d = size * DPR * (SW/1150) * 3.1; ctx.drawImage(s, x*DPR - d/2, y*DPR - d/2, d, d); }
 function smooth(x){ x = Math.max(0, Math.min(1, x)); return x*x*(3-2*x); }
 for(let i=0;i<NP;i++){
@@ -179,7 +187,7 @@ for(let i=0;i<NP;i++){
 const ribbon = [];
 for(let i=0;i<720;i++){
   const t = i / 720; // 0 bottom .. 1 top
-  ribbon.push({ t, ang: t * Math.PI * 2 * 4.5 + .6, size: rnd(1.4, 2.6), tw: rnd(0,6.28) });
+  ribbon.push({ t, ang: t * Math.PI * 2 * 4 + .6, size: rnd(1.4, 2.6), tw: rnd(0,6.28) });
 }
 const heart = [];
 for(let i=0;i<300;i++){
@@ -192,11 +200,11 @@ for(let i=0;i<420;i++){
   const a = rnd(0, Math.PI*2), rr = Math.pow(Math.random(), .6);
   ground.push({ x: Math.cos(a)*rr, y: Math.sin(a)*rr*.22, col: Math.random()<.6 ? "#ffb7d9" : "#ffd98a", size: rnd(.8,2), tw: rnd(0,6.28) });
 }
-function discPos(p){ return { x: CX + p.discX * SW * .35, y: SH*.52 + p.discY * SH * .16 }; }
-parts.forEach(p => { const a = rnd(0,Math.PI*2), rr = Math.pow(Math.random(),.5); p.discX = Math.cos(a)*rr; p.discY = Math.sin(a)*rr; });
+function discPos(p){ return { x: CX + p.discX * SW * .45, y: SH*.66 + p.discY * SH * .13 }; }
+parts.forEach(p => { const a = rnd(0,Math.PI*2), rr = Math.pow(Math.random(),.7); p.discX = Math.cos(a)*rr; p.discY = Math.sin(a)*rr; p.discR = rr; });
 
 /* ---------- timeline ---------- */
-const T = { gift:[0,1], spiral:[1,3], scatter:[3,4.5], gather:[4.5,6.5], light:[6.5,9], ribbon:[9,10.5], heart:[10.5,11.5], merry:[11.5,13], bless:[13,15.5], hold:[15.5,1e9] };
+const T = { gift:[0,.8], spiral:[.5,2.7], scatter:[2.7,4.0], gather:[4.0,5.2], light:[5.5,7.2], ribbon:[8.5,11], heart:[10.8,11.8], merry:[11.8,13], bless:[13,15.5], hold:[15.5,1e9] };
 function seg(t, name){ const [a,b] = T[name]; return Math.max(0, Math.min(1, (t-a)/(b-a))); }
 function ease(x){ return x<.5 ? 2*x*x : 1-Math.pow(-2*x+2,2)/2; }
 let playing = false, playStart = 0, finished = false;
@@ -223,62 +231,119 @@ function drawScene(now){
   const pGift = seg(t,"gift"), pSpiral = seg(t,"spiral"), pScatter = seg(t,"scatter"),
         pGather = seg(t,"gather"), pLight = seg(t,"light"), pRibbon = seg(t,"ribbon"),
         pHeart = seg(t,"heart");
-  const rot = (t > 15.5 ? (t-15.5)*.05 : (pGather > 0 ? pGather*.4 : 0)) + rotOffset;
+  bandMix = smooth(pLight);
+  const rot = (t > 7.2 ? (t-7.2)*.18 : pGather*.3) + rotOffset;
+  const giftReturn = seg(t, "light") > 0 ? smooth((t-5.6)/.6) : 0;
 
-  // spiral light ball + threads (1-3s)
+  // --- spiral: ball + continuous trail + shed particles (.5-2.7s) ---
+  const head = smooth(pSpiral);
   if(pSpiral > 0 && pScatter < 1){
-    const fade = 1 - pScatter;
-    const headT = ease(pSpiral);
-    for(let i=0;i<130;i++){
-      const f = i/130; if(f > headT) break;
-      const v = 1-f, ang = f*Math.PI*2*3.2;
-      const r = coneR(v)*.98;
-      const x = CX + Math.cos(ang)*r, y = TOPY + (BASEY-TOPY)*v + Math.sin(ang)*r*.16;
-      const a = fade * (0.25 + .75*f);
-      ctx.fillStyle = `rgba(255,235,248,${a})`;
-      ctx.beginPath(); ctx.arc(x*DPR, y*DPR, (1.6+2.2*f)*DPR*(SW/1100), 0, 6.29); ctx.fill();
+    const fade = 1 - smooth(pScatter*1.6);
+    // trail polyline
+    const N = 160;
+    for(const pass of [0,1]){
+      ctx.beginPath();
+      for(let i=0;i<=N;i++){
+        const f = head * i/N;
+        const hp = helixPos(f);
+        if(i===0) ctx.moveTo(hp.x*DPR, hp.y*DPR); else ctx.lineTo(hp.x*DPR, hp.y*DPR);
+      }
+      ctx.strokeStyle = pass===0 ? `rgba(255,140,200,${.35*fade})` : `rgba(255,240,250,${.85*fade})`;
+      ctx.lineWidth = (pass===0 ? 5 : 1.8) * DPR * (SW/1150);
+      ctx.lineCap = "round"; ctx.stroke();
     }
-    const hv = 1-headT, hang = headT*Math.PI*2*3.2, hr = coneR(hv)*.98;
-    const hx = CX + Math.cos(hang)*hr, hy = TOPY + (BASEY-TOPY)*hv + Math.sin(hang)*hr*.16;
-    const g = ctx.createRadialGradient(hx*DPR,hy*DPR,1,hx*DPR,hy*DPR,26*DPR);
-    g.addColorStop(0,`rgba(255,255,255,${.95*fade})`); g.addColorStop(.4,`rgba(255,190,225,${.5*fade})`); g.addColorStop(1,"rgba(255,190,225,0)");
-    ctx.fillStyle = g; ctx.fillRect((hx-30)*DPR,(hy-30)*DPR,60*DPR,60*DPR);
+    // ball
+    const bp = helixPos(head);
+    const g = ctx.createRadialGradient(bp.x*DPR,bp.y*DPR,1,bp.x*DPR,bp.y*DPR,SW*.035*DPR);
+    g.addColorStop(0,`rgba(255,255,255,${.98*fade})`); g.addColorStop(.35,`rgba(255,190,225,${.55*fade})`); g.addColorStop(1,"rgba(255,190,225,0)");
+    ctx.fillStyle = g; ctx.fillRect((bp.x-SW*.04)*DPR,(bp.y-SW*.04)*DPR,SW*.08*DPR,SW*.08*DPR);
+    // horizontal lens streak
+    ctx.globalAlpha = .5*fade;
+    const lg = ctx.createLinearGradient((bp.x-SW*.06)*DPR,0,(bp.x+SW*.06)*DPR,0);
+    lg.addColorStop(0,"rgba(255,200,230,0)"); lg.addColorStop(.5,"rgba(255,240,250,.9)"); lg.addColorStop(1,"rgba(255,200,230,0)");
+    ctx.fillStyle = lg; ctx.fillRect((bp.x-SW*.06)*DPR, bp.y*DPR-1, SW*.12*DPR, 2*DPR);
+    ctx.globalAlpha = 1;
+    // shed particles near head
+    if(pSpiral < 1 && Math.random() < .8){
+      sparks.push({ x: bp.x + rnd(-6,6), y: bp.y + rnd(-4,8), vx: rnd(-.5,.5), vy: rnd(.3,1.1), life: .8, col: Math.random()<.6 ? "#ffd3e8" : "#ffffff", size: rnd(.8,1.8) });
+    }
   }
 
-  // main particles: spiral-end -> disc -> tree, smooth blends
-  if(pScatter > 0){
+  // --- main particles ---
+  if(pScatter > 0 || pSpiral > 0){
+    const yFront = BASEY - pLight * (BASEY-TOPY) * 1.18;
     for(const p of parts){
+      const f = 1 - p.v;
+      const hp = helixPos(f);
       const d = discPos(p);
       const tp = treePos(p, rot);
-      const sp = treePos(p, 0);
-      const e1 = smooth(pScatter*1.25 - p.delay*.25);
-      const e2 = smooth(pGather*1.25 - p.delay*.25);
-      const x1 = sp.x + (d.x-sp.x)*e1, y1 = sp.y + (d.y-sp.y)*e1;
-      const x = x1 + (tp.x-x1)*e2, y = y1 + (tp.y-y1)*e2;
-      const alpha = (.3 + .7*e1) * (.35 + .65*pLight);
-      const sizeMul = .85 + .4*pLight;
+      let x, y, alpha, col = p.col, stretch = 1;
+      if(pScatter <= 0){
+        if(f > head) continue;
+        x = hp.x; y = hp.y; alpha = .5;
+        col = "#ffd3e8";
+      } else {
+        const e1 = smooth(pScatter*1.3 - (1-p.v)*.3);
+        const e2 = smooth(pGather*1.3 - (1-p.v)*.35);
+        const x1 = hp.x + (d.x-hp.x)*e1, y1 = hp.y + (d.y-hp.y)*e1;
+        x = x1 + (tp.x-x1)*e2; y = y1 + (tp.y-y1)*e2;
+        if(pGather > 0 && pGather < 1) stretch = 1 + Math.sin(e2*Math.PI)*1.4;
+        if(t < 5.2){
+          col = p.discR < .35 ? "#ffd3e8" : (p.discR < .7 ? "#ff8fc7" : "#c14b8f");
+          alpha = .35 + .65*e1;
+        } else if(pLight <= 0){
+          col = "#a83a78";
+          alpha = .2 * (.85 + .15*Math.sin(p.v*Math.PI*27));
+          if(p.v < .07) { col = "#ff8fc7"; alpha = .85; }
+        } else {
+          const lit = smooth((y - yFront)/(SH*.06) + .5);
+          const tw = .72 + .28*Math.sin(now*.002*p.tws + p.tw);
+          ctx.globalAlpha = Math.max(0, (0.2 + .8*lit)) * tw * (1-lit);
+          if(lit < 1) drawSprite("#a83a78", x, y, p.size);
+          ctx.globalAlpha = Math.max(0, (0.2 + .8*lit)) * tw * lit;
+          drawSprite(p.col, x, y, p.size*(0.85+.4*lit));
+          continue;
+        }
+      }
       const tw = .72 + .28*Math.sin(now*.002*p.tws + p.tw);
       ctx.globalAlpha = Math.max(0, Math.min(1, alpha)) * tw;
-      drawSprite(p.col, x, y, p.size*sizeMul);
+      if(stretch > 1){
+        const s = sprites[col] || sprites["#ffffff"]; const dd = p.size*DPR*(SW/1150)*3.1;
+        ctx.drawImage(s, x*DPR-dd/2, y*DPR-dd*stretch/2, dd, dd*stretch);
+      } else drawSprite(col, x, y, p.size);
     }
     ctx.globalAlpha = 1;
   }
 
-  // ground glow (6.5s+)
-  if(pLight > 0){
+  // --- spiral remnant around dark cone (5.5-8s) ---
+  if(t > 5.5 && t < 8.2){
+    const a = .4 * (1 - (t-5.5)/2.7);
+    ctx.beginPath();
+    const turns = 1.5 - (t-5.5)/2.7*1.1;
+    for(let i=0;i<=90;i++){
+      const f = i/90, v = 1-f, ang = f*Math.PI*2*turns + rot;
+      const r = coneR(v)*1.12;
+      const x = CX + Math.cos(ang)*r, y = TOPY + (BASEY-TOPY)*v + Math.sin(ang)*r*.16;
+      if(i===0) ctx.moveTo(x*DPR,y*DPR); else ctx.lineTo(x*DPR,y*DPR);
+    }
+    ctx.strokeStyle = `rgba(255,170,215,${a})`; ctx.lineWidth = 1.4*DPR*(SW/1150); ctx.stroke();
+  }
+
+  // --- ground glow (returns with light sweep at base, 5.6s+) ---
+  if(giftReturn > 0){
     for(const gpart of ground){
-      const x = CX + gpart.x * SW * .21, y = BASEY + SH*.012 + gpart.y * SH * .05;
+      const x = CX + gpart.x * SW * .24, y = BASEY + SH*.012 + gpart.y * SH * .05;
       const tw = .6 + .4*Math.sin(now*.002 + gpart.tw);
-      ctx.globalAlpha = pLight * tw * .9;
+      ctx.globalAlpha = giftReturn * tw * .9;
       drawSprite(gpart.col, x, y, gpart.size);
     }
     ctx.globalAlpha = 1;
-    const g = ctx.createRadialGradient(CX*DPR,BASEY*DPR,2,CX*DPR,BASEY*DPR,SW*.2*DPR);
-    g.addColorStop(0,`rgba(255,190,220,${.20*pLight})`); g.addColorStop(1,"rgba(255,190,220,0)");
-    ctx.fillStyle = g; ctx.fillRect((CX-SW*.2)*DPR,(BASEY-SH*.06)*DPR,SW*.4*DPR,SH*.12*DPR);
+    const g = ctx.createRadialGradient(CX*DPR,BASEY*DPR,2,CX*DPR,BASEY*DPR,SW*.22*DPR);
+    g.addColorStop(0,`rgba(255,190,220,${.20*giftReturn})`); g.addColorStop(1,"rgba(255,190,220,0)");
+    ctx.fillStyle = g; ctx.fillRect((CX-SW*.22)*DPR,(BASEY-SH*.06)*DPR,SW*.44*DPR,SH*.12*DPR);
   }
 
-  // ribbon (9s+, bottom-up 4.5 turns)
+  // --- ribbon (8.5-11s, bottom-up ~4 turns) ---
   if(pRibbon > 0){
     for(const r of ribbon){
       if(r.t > pRibbon) continue;
@@ -292,7 +357,7 @@ function drawScene(now){
     ctx.globalAlpha = 1;
   }
 
-  // heart (10.5s+)
+  // --- heart (10.8s+) ---
   if(pHeart > 0){
     const hs = SH * .062 * (1 + heartPulse*.35), hy0 = TOPY - SH*.028;
     for(const h of heart){
@@ -307,7 +372,9 @@ function drawScene(now){
     ctx.globalAlpha = 1;
   }
 
-  drawGift(giftX, giftY, SW/900, ease(pGift), pGift < 1 ? .8 : .35);
+  // gift: opens, fades during spiral/scatter, returns with base light
+  const giftAlpha = t < 1.2 ? 1 : (t < 5.6 ? Math.max(0, 1-(t-1.2)/.8) : giftReturn);
+  if(giftAlpha > 0){ ctx.globalAlpha = giftAlpha; drawGift(giftX, giftY, SW/900, ease(pGift), t < 1.2 ? .8 : .35); ctx.globalAlpha = 1; }
   drawSparks();
 }
 
@@ -316,16 +383,16 @@ const CODE = [
   { html:'<span class="cm">// Christmas Eve</span>', plain:"// Christmas Eve", pre:true },
   { html:'<span class="kw">const</span> <span class="id">tree</span> <span class="pn">=</span> <span class="kw">new</span> <span class="id">Pine</span><span class="pn">();</span>', plain:"const tree = new Pine();", pre:true },
   { html:"", plain:"", pre:true },
-  { html:'<span class="kw">const</span> <span class="id">light</span> <span class="pn">=</span> <span class="id">gift</span><span class="pn">.</span><span class="mt">open</span><span class="pn">();</span>', plain:"const light = gift.open();", at:0, dur:.95 },
-  { html:'<span class="kw">await</span> <span class="id">light</span><span class="pn">.</span><span class="mt">spiral</span><span class="pn">();</span>', plain:"await light.spiral();", at:1, dur:1.15 },
-  { html:'<span class="kw">const</span> <span class="id">dust</span> <span class="pn">=</span> <span class="id">light</span><span class="pn">.</span><span class="mt">scatter</span><span class="pn">();</span>', plain:"const dust = light.scatter();", at:3, dur:1.15 },
-  { html:'<span class="kw">await</span> <span class="id">dust</span><span class="pn">.</span><span class="mt">gather</span><span class="pn">();</span>', plain:"await dust.gather();", at:4.5, dur:1.15 },
-  { html:"", plain:"", at:5.7 },
-  { html:'<span class="id">tree</span><span class="pn">.</span><span class="mt">formFrom</span><span class="pn">(</span><span class="id">dust</span><span class="pn">);</span>', plain:"tree.formFrom(dust);", at:6.5, dur:1.15 },
-  { html:"", plain:"", at:7.7 },
-  { html:'<span class="kw">await</span> <span class="id">dust</span><span class="pn">.</span><span class="mt">trace</span><span class="pn">(</span><span class="id">ribbon</span><span class="pn">);</span>', plain:"await dust.trace(ribbon);", at:9, dur:1.15 },
-  { html:'<span class="id">tree</span><span class="pn">.</span><span class="id">tip</span> <span class="pn">=</span> <span class="id">heart</span><span class="pn">(</span><span class="id">dust</span><span class="pn">);</span>', plain:"tree.tip = heart(dust);", at:10.5, dur:1.1 },
-  { html:'<span class="mt">write</span><span class="pn">(</span><span class="st">"Merry Christmas"</span><span class="pn">);</span>', plain:'write("Merry Christmas");', at:11.5, dur:1.1 },
+  { html:'<span class="kw">const</span> <span class="id">light</span> <span class="pn">=</span> <span class="id">gift</span><span class="pn">.</span><span class="mt">open</span><span class="pn">();</span>', plain:"const light = gift.open();", at:0, dur:.8 },
+  { html:'<span class="kw">await</span> <span class="id">light</span><span class="pn">.</span><span class="mt">spiral</span><span class="pn">();</span>', plain:"await light.spiral();", at:.5, dur:1.1 },
+  { html:'<span class="kw">const</span> <span class="id">dust</span> <span class="pn">=</span> <span class="id">light</span><span class="pn">.</span><span class="mt">scatter</span><span class="pn">();</span>', plain:"const dust = light.scatter();", at:2.7, dur:1.1 },
+  { html:'<span class="kw">await</span> <span class="id">dust</span><span class="pn">.</span><span class="mt">gather</span><span class="pn">();</span>', plain:"await dust.gather();", at:4.0, dur:1.1 },
+  { html:"", plain:"", at:5.15 },
+  { html:'<span class="id">tree</span><span class="pn">.</span><span class="mt">formFrom</span><span class="pn">(</span><span class="id">dust</span><span class="pn">);</span>', plain:"tree.formFrom(dust);", at:5.2, dur:1.1 },
+  { html:"", plain:"", at:6.35 },
+  { html:'<span class="kw">await</span> <span class="id">dust</span><span class="pn">.</span><span class="mt">trace</span><span class="pn">(</span><span class="id">ribbon</span><span class="pn">);</span>', plain:"await dust.trace(ribbon);", at:8.5, dur:1.1 },
+  { html:'<span class="id">tree</span><span class="pn">.</span><span class="id">tip</span> <span class="pn">=</span> <span class="id">heart</span><span class="pn">(</span><span class="id">dust</span><span class="pn">);</span>', plain:"tree.tip = heart(dust);", at:10.8, dur:1.0 },
+  { html:'<span class="mt">write</span><span class="pn">(</span><span class="st">"Merry Christmas"</span><span class="pn">);</span>', plain:'write("Merry Christmas");', at:11.8, dur:1.0 },
 ];
 const codeEl = document.getElementById("code");
 const lineEls = CODE.map((ln, i) => {
@@ -523,6 +590,7 @@ document.getElementById("shareCopy").addEventListener("click", async () => {
 });
 
 function loop(now){
+  if(FREEZE_T !== null) playStart = now - FREEZE_T*1000;
   drawSky(now);
   drawScene(now);
   const t = playing ? (now - playStart)/1000 : -1;
@@ -532,7 +600,8 @@ function loop(now){
 addEventListener("resize", fitStage);
 fitStage();
 requestAnimationFrame(loop);
-if(qs.get("t")){ const tt = parseFloat(qs.get("t")); playing = true; playStart = performance.now() - tt*1000; prompt.style.display = "none"; if(tt > 15.5){ finished = true; controls.classList.add("show"); } }
+const FREEZE_T = qs.get("t") ? parseFloat(qs.get("t")) : null;
+if(FREEZE_T !== null){ playing = true; playStart = performance.now() - FREEZE_T*1000; prompt.style.display = "none"; if(FREEZE_T > 15.5){ finished = true; controls.classList.add("show"); } }
 </script>
 </body>
 </html>
