@@ -162,14 +162,21 @@ function drawSky(t){
 /* ---------- tree geometry (stage %) ---------- */
 let CX, TOPY, BASEY, BASEW;
 function layoutTree(){
-  CX = SW * .50; TOPY = SH * .145; BASEY = SH * .93; BASEW = SW * .345;
+  CX = SW * .50; TOPY = SH * .17; BASEY = SH * .91; BASEW = (BASEY - TOPY) * .88;
 }
 let bandMix = 0; // 0 = fine 27 bands (dark cone), 1 = coarse 7 scallops (lit)
+const PROF = [[0,.05],[.1,.22],[.3,.43],[.5,.62],[.7,.75],[.9,.97],[1,1]];
+function profR(v){
+  for(let i=1;i<PROF.length;i++){
+    if(v <= PROF[i][0]){ const a = PROF[i-1], b = PROF[i]; return a[1] + (b[1]-a[1]) * (v-a[0])/(b[0]-a[0]); }
+  }
+  return 1;
+}
 function coneR(v){
   const fine = Math.sin(v * Math.PI * 27) * .02;
-  const coarse = Math.sin(v * Math.PI * 7) * .06;
+  const coarse = Math.sin(v * Math.PI * 7) * .10;
   const band = fine * (1-bandMix) + coarse * bandMix;
-  return (BASEW/2) * Math.pow(v, .92) * (1 + band * v);
+  return (BASEW/2) * profR(v) * (1 + band * v);
 }
 function helixPos(f){ // f: 0 bottom .. 1 top, 2.5 turns
   const v = 1-f, ang = f * Math.PI * 5 + Math.PI * .5;
@@ -374,18 +381,18 @@ for(let i=0;i<NP;i++){
   let v = Math.pow(Math.random(), .8);
   if(Math.random() < .45){ const band = Math.floor(rnd(0,7)); v = (band + rnd(.72,1)) / 7; }
   parts.push({
-    v, ang: rnd(0, Math.PI*2), rad: rnd(.55, 1), col: pickColor(),
-    size: rnd(.9, 2.3), tw: rnd(0, 6.28), tws: rnd(.6, 2),
+    v, ang: rnd(0, Math.PI*2), rad: .8 + .2*Math.pow(Math.random(), .6), col: pickColor(),
+    size: rnd(.7, 1.9), tw: rnd(0, 6.28), tws: rnd(.6, 2),
     discX: 0, discY: 0, delay: Math.random()
   });
 }
 const ribbon = [];
-for(let i=0;i<720;i++){
-  const t = i / 720; // 0 bottom .. 1 top
-  ribbon.push({ t, ang: t * Math.PI * 2 * 4 + .6, size: rnd(1.4, 2.6), tw: rnd(0,6.28) });
+for(let i=0;i<900;i++){
+  const t = i / 900; // 0 tip .. 1 base, drawn tip to base, 5 turns
+  ribbon.push({ t, ang: t * Math.PI * 2 * 5 + .6, size: rnd(1.2, 2.2), tw: rnd(0,6.28) });
 }
 const heart = [];
-for(let i=0;i<300;i++){
+for(let i=0;i<650;i++){
   const a = rnd(0, Math.PI*2), rr = Math.pow(Math.random(), .5);
   const hx = 16*Math.pow(Math.sin(a),3), hy = 13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a);
   heart.push({ hx: hx/17*rr, hy: -hy/17*rr, col: Math.random()<.7 ? "#ff5f9e" : "#ff87b3", size: rnd(1,2.2), tw: rnd(0,6.28), from: rnd(0,1) });
@@ -403,7 +410,7 @@ function discPos(p){ return { x: CX + p.discX * SW * .45, y: SH*.66 + p.discY * 
 parts.forEach(p => { const a = rnd(0,Math.PI*2), rr = Math.pow(Math.random(),.7); p.discX = Math.cos(a)*rr; p.discY = Math.sin(a)*rr; p.discR = rr; });
 
 /* ---------- timeline ---------- */
-const T = { gift:[0,.8], spiral:[.5,2.7], scatter:[2.7,4.0], gather:[4.0,5.2], light:[5.5,7.2], ribbon:[8.5,11], heart:[10.8,11.8], merry:[11.8,13], bless:[13,15.5], hold:[15.5,1e9] };
+const T = { gift:[0,.8], spiral:[.5,2.5], scatter:[2.5,3.5], gather:[3.5,5.5], light:[5.5,7.2], ribbon:[7,10.5], heart:[10.5,11.6], merry:[11.6,13], bless:[13,15.5], hold:[15.5,1e9] };
 function seg(t, name){ const [a,b] = T[name]; return Math.max(0, Math.min(1, (t-a)/(b-a))); }
 function ease(x){ return x<.5 ? 2*x*x : 1-Math.pow(-2*x+2,2)/2; }
 let playing = false, playStart = 0, finished = false;
@@ -435,7 +442,7 @@ function drawScene(now){
         pGather = seg(t,"gather"), pLight = seg(t,"light"), pRibbon = seg(t,"ribbon"),
         pHeart = seg(t,"heart");
   bandMix = smooth(pLight);
-  const rot = (t > 7.2 ? (t-7.2)*.18 : pGather*.3) + rotOffset;
+  const rot = (t > 7.2 ? (t-7.2)*.06 : pGather*.3) + rotOffset;
   const giftReturn = seg(t, "light") > 0 ? smooth((t-5.6)/.6) : 0;
 
   // --- spiral: ball + continuous trail + shed particles (.5-2.7s) ---
@@ -554,7 +561,7 @@ function drawScene(now){
   if(pRibbon > 0){
     for(const r of ribbon){
       if(r.t > pRibbon) continue;
-      const v = 1 - r.t, ang = r.ang + rot, rad = coneR(v) * 1.02;
+      const v = r.t, ang = r.ang + rot, rad = coneR(v) * 1.02;
       const x = CX + Math.cos(ang)*rad, y = TOPY + (BASEY-TOPY)*v + Math.sin(ang)*rad*.16;
       const front = Math.sin(ang) > -.25;
       const tw = .75 + .25*Math.sin(now*.003 + r.tw);
@@ -568,7 +575,7 @@ function drawScene(now){
 
   // --- heart (10.8s+) ---
   if(pHeart > 0){
-    const hs = SH * .062 * (1 + heartPulse*.35), hy0 = TOPY - SH*.028;
+    const hs = BASEW * .09 * (1 + heartPulse*.35), hy0 = TOPY - BASEW*.045;
     for(const h of heart){
       const e = ease(Math.min(1, pHeart*1.5 - h.from*.4));
       const tx = CX + h.hx*hs, ty = hy0 + h.hy*hs;
@@ -624,7 +631,7 @@ function drawSceneGL(now){
         pGather = seg(t,"gather"), pLight = seg(t,"light"), pRibbon = seg(t,"ribbon"),
         pHeart = seg(t,"heart");
   bandMix = smooth(pLight);
-  const rot = (t > 7.2 ? (t-7.2)*.18 : pGather*.3) + rotOffset;
+  const rot = (t > 7.2 ? (t-7.2)*.06 : pGather*.3) + rotOffset;
   const giftReturn = pLight > 0 ? smooth((t-5.6)/.6) : 0;
   glCount = 0;
   const head = smooth(pSpiral);
@@ -683,7 +690,7 @@ function drawSceneGL(now){
         const lit = smooth((y - yFront)/(SH*.06) + .5);
         const base = (.2 + .8*lit) * tw * dAlpha;
         if(lit < 1) pushP(x, y, p.size*dSize, base*(1-lit), "#a83a78");
-        pushP(x, y, p.size*dSize*(0.85+.4*lit)*(.72+.28*p.v), base*lit*(.36+.64*p.v), p.col);
+        pushP(x, y, p.size*dSize*(0.85+.4*lit)*(.72+.28*p.v), base*lit*(.36+.64*p.v)*(.78+.22*Math.sin(p.v*Math.PI*7))*(.62+.38*Math.abs(Math.cos(p.ang+rot))), p.col);
       }
     }
   }
@@ -713,12 +720,12 @@ function drawSceneGL(now){
   if(pRibbon > 0){
     for(const r of ribbon){
       if(r.t > pRibbon) continue;
-      const v = 1 - r.t, ang = r.ang + rot, rad = coneR(v) * 1.02;
+      const v = r.t, ang = r.ang + rot, rad = coneR(v) * 1.02;
       const x = CX + Math.cos(ang)*rad, y = TOPY + (BASEY-TOPY)*v + Math.sin(ang)*rad*.16;
       const front = Math.sin(ang) > -.25;
       const tw = .75 + .25*Math.sin(now*.003 + r.tw);
       pushP(x, y, r.size*2.8, (front ? .26 : .08)*tw, "#ff7eb0");
-      pushP(x, y, r.size*1.25, (front ? .8 : .26)*tw, "#ff8fb8");
+      pushP(x, y, r.size*1.1, (front ? .62 : .2)*tw, "#ff8fb8");
       pushP(x, y, r.size*.55, (front ? .7 : .2)*tw, "#ff9ec4");
     }
   }
@@ -738,15 +745,15 @@ function drawSceneGL(now){
         const u = k/7, w = 1-u;
         const x = w*w*CX + 2*w*u*mx + u*u*x1;
         const y = w*w*y0 + 2*w*u*my + u*u*y1;
-        pushP(x, y, .8, .20*lit*u, "#ff9fd0");
+        pushP(x, y, .8, .09*lit*u, "#ff9fd0");
       }
-      pushP(x1, y1, 1.1, .55*lit, "#ff9ec4");
+      pushP(x1, y1, 1.1, .32*lit, "#ff9ec4");
     }
   }
 
   // heart + radiating sparkles
   if(pHeart > 0){
-    const hs = SH * .062 * (1 + heartPulse*.35), hy0 = TOPY - SH*.028;
+    const hs = BASEW * .09 * (1 + heartPulse*.35), hy0 = TOPY - BASEW*.045;
     for(const h of heart){
       const e = ease(Math.min(1, pHeart*1.5 - h.from*.4));
       const tx = CX + h.hx*hs, ty = hy0 + h.hy*hs;
