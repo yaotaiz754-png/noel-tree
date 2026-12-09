@@ -116,7 +116,7 @@ function fitStage(){
   stage.style.transform = forceRot ? "translate(-50%,-50%) rotate(90deg)" : "translate(-50%,-50%)";
   stage.style.setProperty("--u", (w / 100) + "px");
   [sky, scene].forEach(c => { c.width = w * DPR; c.height = h * DPR; c.style.width = w + "px"; c.style.height = h + "px"; });
-  glCanvas.style.width = w + "px"; glCanvas.style.height = h + "px"; if(GL_OK) glResize();
+  glCanvas.style.width = w + "px"; glCanvas.style.height = h + "px"; if(GL_OK){ glResize(); glSelfTest(); }
   buildSky(); layoutTree();
 }
 const DPR = Math.min(devicePixelRatio || 1, 1.75);
@@ -327,6 +327,20 @@ function glRender(fade){
 }
 let GL_OK = glInit();
 glCanvas.addEventListener("webglcontextlost", e => { e.preventDefault(); disableGL(); });
+if(new URLSearchParams(location.search).get("gl") === "0") GL_OK = false;
+let glTested = false;
+function glSelfTest(){
+  if(!GL_OK || glTested || !glW) return;
+  glTested = true;
+  glCount = 0;
+  for(let i=0;i<300;i++) pushP(SW/2 + (i%20-10)*4, SH/2 + (Math.floor(i/20)-7)*4, 3, 1, "#ffffff");
+  glRender(0);
+  const px = new Uint8Array(4 * 256);
+  gl.readPixels(Math.floor(glW/2)-8, Math.floor(glH/2)-8, 16, 16, gl.RGBA, gl.UNSIGNED_BYTE, px);
+  let sum = 0; for(const v of px) sum += v;
+  glFrames = 0;
+  if(sum < 100) disableGL();
+}
 
 const NP = GL_OK ? 15000 : 3300;
 const parts = [];
