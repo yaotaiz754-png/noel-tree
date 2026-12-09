@@ -46,9 +46,9 @@
   .show { opacity:1 !important; transform:translateY(0) !important; }
 
   /* controls */
-  #controls { position:fixed; left:50%; bottom:calc(18px + env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:7; display:flex; gap:10px; opacity:0; pointer-events:none; transition:opacity .6s; }
+  #controls { position:fixed; left:50%; bottom:calc(18px + env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:7; display:flex; gap:10px; opacity:0; pointer-events:none; transition:opacity .6s; flex-wrap:wrap; justify-content:center; width:94vw; }
   #controls.show { opacity:1; pointer-events:auto; }
-  .btn { border:1px solid rgba(255,170,210,.45); background:rgba(30,10,22,.72); color:#ffe4f1; padding:9px 18px; border-radius:999px; font-size:14px; letter-spacing:1px; cursor:pointer; backdrop-filter:blur(4px); }
+  .btn { border:1px solid rgba(255,170,210,.45); background:rgba(30,10,22,.72); color:#ffe4f1; padding:9px 15px; border-radius:999px; font-size:13.5px; letter-spacing:1px; cursor:pointer; backdrop-filter:blur(4px); white-space:nowrap; }
   .btn:active { background:rgba(120,30,70,.8); }
 
   /* share dialog */
@@ -64,6 +64,15 @@
   #toast { position:fixed; left:50%; top:12%; transform:translateX(-50%); z-index:30; background:rgba(20,12,24,.92); border:1px solid rgba(255,170,210,.4); color:#ffe4f1; padding:10px 20px; border-radius:999px; font-size:14px; opacity:0; transition:opacity .4s; pointer-events:none; }
   #toast.show { opacity:1; }
 
+  /* ascii tree */
+  #asciiTree { position:fixed; left:50%; top:54%; transform:translate(-50%,-50%); z-index:4; display:none;
+    font-family:"SF Mono",Consolas,"Courier New",monospace; line-height:1.18; text-align:center; white-space:pre;
+    text-shadow:0 0 8px rgba(120,255,170,.35); user-select:none; }
+  #asciiTree.on { display:block; }
+  #asciiTree .g { color:#4ade80; } #asciiTree .p { color:#f9a8d4; } #asciiTree .y { color:#fde68a; }
+  #asciiTree .r { color:#fb7185; } #asciiTree .w { color:#f8fafc; } #asciiTree .t { color:#b45309; }
+  #asciiTree .heart { color:#ff6b9d; text-shadow:0 0 12px rgba(255,107,157,.8); }
+
   @media (max-width:640px) {
     #codePanel { width:min(280px,68vw); }
     #codeBody { font-size:11.5px; min-height:216px; }
@@ -76,6 +85,7 @@
 <body>
 <canvas id="sky"></canvas>
 <canvas id="scene"></canvas>
+<div id="asciiTree"></div>
 <div class="vignette"></div>
 
 <div id="codePanel">
@@ -96,6 +106,7 @@
 
 <div id="controls">
   <button class="btn" id="replayBtn">再看一次</button>
+  <button class="btn" id="modeBtn">字符树</button>
   <button class="btn" id="shareBtn">送给朋友</button>
   <button class="btn" id="musicBtn">音乐：开</button>
 </div>
@@ -278,7 +289,8 @@ async function runShow(){
     await typeLine(line, i, myRun);
     if(line.stage){
       const st = line.stage === "spiral2" ? "spiral" : line.stage;
-      if(st !== "write"){ setStageTargets(st); curStage = st; stageStart = performance.now(); stageDur = line.dur || 2000; }
+      if(st !== "write"){ setStageTargets(st); curStage = st; stageStart = performance.now(); stageDur = line.dur || 2000;
+        if(st === "tree" && mode === "ascii") revealAscii(false); }
       if(st === "ribbon"){
         const t0 = performance.now();
         (function lit(){ if(myRun !== runId) return;
@@ -346,6 +358,76 @@ function stopMusic(){
   if(synth){ clearTimeout(synth._timer); synth.close(); synth = null; }
 }
 
+/* ---------- ascii character tree mode ---------- */
+const asciiEl = document.getElementById("asciiTree");
+let mode = qs.get("mode") === "ascii" ? "ascii" : "particle";
+let asciiCells = [], asciiTimer = null, asciiBuilt = false;
+const AROWS = 24, ACOLS = 43, AC = (ACOLS-1)/2;
+function buildAscii(){
+  asciiEl.innerHTML = ""; asciiCells = [];
+  const fs = Math.max(9, Math.min(16, innerWidth / 47));
+  asciiEl.style.fontSize = fs + "px";
+  const heartRows = ["  ♥ ♥  ", " ♥♥♥♥♥ ", "  ♥♥♥  ", "   ♥   "];
+  heartRows.forEach(hr => {
+    const d = document.createElement("div");
+    [...hr].forEach(ch => { const s = document.createElement("span"); s.textContent = ch; if(ch === "♥") s.className = "heart"; d.appendChild(s); });
+    asciiEl.appendChild(d);
+  });
+  const chars = [".","*","*","+","✦","o","*"];
+  for(let i=0;i<AROWS;i++){
+    const d = document.createElement("div"); d.className = "arow"; d.style.visibility = "hidden";
+    const band = Math.floor(i/4);
+    const half = 1.2 + i*0.82 - (i%4===3 ? 0.7 : 0);
+    const ribX = AC + Math.sin(i*0.85) * half * 0.82;
+    for(let j=0;j<ACOLS;j++){
+      const s = document.createElement("span");
+      const dist = Math.abs(j-AC);
+      if(dist <= half){
+        const isRib = Math.abs(j - ribX) < 1.3;
+        const isLight = Math.random() < .13;
+        s.textContent = isRib ? "✦" : chars[Math.floor(Math.random()*chars.length)];
+        s.className = isRib ? "p" : (isLight ? ["p","y","r","w"][Math.floor(Math.random()*4)] : "g");
+        asciiCells.push({ el:s, row:i, rib:isRib, light:isLight });
+      } else s.textContent = " ";
+      d.appendChild(s);
+    }
+    asciiEl.appendChild(d);
+  }
+  for(let k=0;k<3;k++){
+    const d = document.createElement("div"); d.className = "arow"; d.style.visibility = "hidden";
+    const s = document.createElement("span"); s.textContent = " ".repeat(AC-1) + "|||"; s.className = "t";
+    d.appendChild(s); asciiEl.appendChild(d);
+  }
+  asciiBuilt = true;
+}
+function revealAscii(instant){
+  if(!asciiBuilt) buildAscii();
+  const rows = asciiEl.querySelectorAll(".arow");
+  rows.forEach((r, idx) => { r.style.visibility = instant ? "visible" : "hidden";
+    if(!instant) setTimeout(() => r.style.visibility = "visible", 120 + idx*130); });
+  clearInterval(asciiTimer);
+  const t0 = performance.now();
+  asciiTimer = setInterval(() => {
+    const sweep = ((performance.now()-t0)/2600) % 1.5;
+    for(let n=0;n<26;n++){
+      const c = asciiCells[Math.floor(Math.random()*asciiCells.length)]; if(!c) continue;
+      if(c.rib){ const lit = c.row/AROWS <= sweep; c.el.className = lit ? "r" : "p"; c.el.textContent = lit ? "✦" : "*"; }
+      else if(c.light){ c.el.textContent = ["✦","*","o","+"][Math.floor(Math.random()*4)]; }
+      else if(Math.random() < .3){ c.el.textContent = [".","*","+"][Math.floor(Math.random()*3)]; }
+    }
+  }, 170);
+}
+function applyMode(){
+  const isA = mode === "ascii";
+  document.getElementById("scene").style.display = isA ? "none" : "";
+  asciiEl.classList.toggle("on", isA);
+  document.getElementById("modeBtn").textContent = isA ? "粒子树" : "字符树";
+  if(isA){ if(playing || document.getElementById("controls").classList.contains("show")) revealAscii(!playing); }
+  else clearInterval(asciiTimer);
+}
+document.getElementById("modeBtn").addEventListener("click", () => { mode = mode === "ascii" ? "particle" : "ascii"; applyMode(); });
+addEventListener("resize", () => { if(mode === "ascii"){ asciiBuilt = false; revealAscii(true); } });
+
 /* ---------- interactions ---------- */
 const giftWrap = document.getElementById("giftWrap");
 giftWrap.addEventListener("click", () => {
@@ -371,11 +453,12 @@ function toast(msg){ const t = document.getElementById("toast"); t.textContent =
 document.getElementById("copyLink").addEventListener("click", async () => {
   const to = document.getElementById("toInput").value.trim() || "亲爱的你";
   const msg = document.getElementById("msgInput").value.split("\n").map(s=>s.trim()).filter(Boolean).slice(0,6);
-  const url = location.origin + location.pathname + "?to=" + encodeURIComponent(to) + "&msg=" + encodeURIComponent(msg.join("|"));
+  const url = location.origin + location.pathname + "?to=" + encodeURIComponent(to) + "&msg=" + encodeURIComponent(msg.join("|")) + (mode === "ascii" ? "&mode=ascii" : "");
   try { await navigator.clipboard.writeText(url); toast("祝福链接已复制，发给朋友吧"); }
   catch(e){ prompt("复制这个链接发给朋友：", url); }
   shareBox.classList.remove("open");
 });
+applyMode();
 </script>
 </body>
 </html>
