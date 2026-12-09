@@ -14,11 +14,11 @@
   #vignette { position:absolute; inset:0; pointer-events:none; background:radial-gradient(ellipse at 50% 46%, transparent 55%, rgba(0,0,0,.55) 100%); }
 
   /* code: fully transparent, no panel */
-  #codeWrap { position:absolute; left:2%; top:6.5%; width:24%; z-index:5; font-family:"JetBrains Mono",Consolas,monospace; }
-  #fileName { color:#e8e4ea; font-size:calc(var(--u)*1.55); letter-spacing:.5px; padding-left:2%; }
+  #codeWrap { position:absolute; left:2%; top:6.5%; width:24%; z-index:5; font-family:"JetBrains Mono",Consolas,monospace; opacity:.78; }
+  #fileName { color:#e8e4ea; font-size:calc(var(--u)*1.2); letter-spacing:.5px; padding-left:2%; }
   #fileLine { height:2px; margin-top:calc(var(--u)*.7); width:96%;
     background:linear-gradient(90deg,#ff7eb6 0 33%, rgba(190,190,200,.55) 33% 100%); }
-  #code { margin-top:calc(var(--u)*2.2); font-size:calc(var(--u)*1.32); line-height:1.62; }
+  #code { margin-top:calc(var(--u)*1.8); font-size:calc(var(--u)*1.05); line-height:1.62; }
   .cl { display:flex; white-space:pre; position:relative; }
   .cl .no { width:2.2em; text-align:right; padding-right:.8em; color:#5c5c66; flex:none; }
   .cl .tx { color:#d8d8e0; }
@@ -32,9 +32,9 @@
   @keyframes pulse { 50% { opacity:.45; } }
 
   /* right text */
-  #merry { position:absolute; left:65.5%; top:17.5%; width:33%; z-index:5; font-family:"Great Vibes","Snell Roundhand",cursive; font-size:calc(var(--u)*4.1); color:#fff0f7; text-shadow:0 0 14px rgba(255,150,200,.75),0 0 34px rgba(255,120,180,.4); white-space:nowrap; }
+  #merry { position:absolute; left:65.5%; top:17.5%; width:33%; z-index:5; font-family:"Great Vibes","Snell Roundhand",cursive; font-size:calc(var(--u)*4.1); color:#fff0f7; text-shadow:0 0 7px rgba(255,150,200,.55); white-space:nowrap; -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility; }
   #merry span { opacity:0; }
-  #bless { position:absolute; left:66%; top:33%; width:28%; z-index:5; font-family:"Zhi Mang Xing","KaiTi","STKaiti",serif; font-size:calc(var(--u)*1.92); line-height:1.62; color:#fff5fa; text-shadow:0 0 8px rgba(255,170,210,.55),0 1px 2px rgba(0,0,0,.6); }
+  #bless { position:absolute; left:66%; top:33%; width:28%; z-index:5; font-family:"Zhi Mang Xing","KaiTi","STKaiti",serif; font-size:calc(var(--u)*2.18); line-height:1.58; color:#fff8fb; text-shadow:0 0 4px rgba(255,170,210,.4),0 1px 2px rgba(0,0,0,.55); -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility; }
   #bless .bl { white-space:nowrap; }
 
   /* controls */
@@ -58,20 +58,15 @@
   #toast { position:fixed; left:50%; bottom:12%; transform:translateX(-50%); background:rgba(40,14,30,.92); color:#ffe4f1; padding:10px 18px; border-radius:999px; font-size:13.5px; z-index:30; opacity:0; pointer-events:none; transition:opacity .4s; border:1px solid rgba(255,170,210,.4); }
   #toast.show { opacity:1; }
 
-  /* ascii mode */
-  #asciiTree { position:absolute; left:50%; top:52%; transform:translate(-50%,-50%); z-index:4; display:none; font-family:Consolas,"Courier New",monospace; line-height:1.16; text-align:center; white-space:pre; text-shadow:0 0 8px rgba(120,255,170,.35); user-select:none; }
-  #asciiTree.on { display:block; }
-  #asciiTree .g { color:#4ade80; } #asciiTree .p { color:#f9a8d4; } #asciiTree .y { color:#fde68a; }
-  #asciiTree .r { color:#fb7185; } #asciiTree .w { color:#f8fafc; } #asciiTree .t { color:#b45309; }
-  #asciiTree .heart { color:#ff6b9d; text-shadow:0 0 12px rgba(255,107,157,.8); }
+  #fsBtn { position:absolute; right:2%; top:3%; z-index:9; border:1px solid rgba(255,170,210,.45); background:rgba(30,10,22,.7); color:#ffe4f1; padding:7px 14px; border-radius:999px; font-size:13px; letter-spacing:1px; cursor:pointer; }
 </style>
 </head>
 <body>
 <div id="stage">
   <canvas id="sky"></canvas>
   <canvas id="scene"></canvas>
-  <div id="asciiTree"></div>
   <div id="vignette"></div>
+  <button id="fsBtn">横屏</button>
   <div id="codeWrap">
     <div id="fileName">noel.js</div>
     <div id="fileLine"></div>
@@ -82,7 +77,7 @@
   <div id="bless"></div>
   <div id="controls">
     <button class="btn" id="replayBtn">再看一次</button>
-    <button class="btn" id="modeBtn">字符树</button>
+    <button class="btn" id="landBtn">横屏</button>
     <button class="btn" id="shareBtn">送给朋友</button>
     <button class="btn" id="musicBtn">音乐：开</button>
   </div>
@@ -118,7 +113,7 @@ function fitStage(){
   [sky, scene].forEach(c => { c.width = w * DPR; c.height = h * DPR; c.style.width = w + "px"; c.style.height = h + "px"; });
   buildSky(); layoutTree();
 }
-const DPR = Math.min(devicePixelRatio || 1, 2);
+const DPR = Math.min(devicePixelRatio || 1, 1.75);
 const sky = document.getElementById("sky"), scene = document.getElementById("scene");
 const sctx = sky.getContext("2d"), ctx = scene.getContext("2d");
 function rnd(a,b){ return a + Math.random()*(b-a); }
@@ -166,6 +161,11 @@ const NP = 2600;
 const parts = [];
 const COLORS = ["#ffb7d9","#ff8fc7","#ffd3e8","#ffffff","#f4f6ff","#ffd98a"];
 function pickColor(){ const r = Math.random(); return r < .55 ? COLORS[Math.floor(rnd(0,3))] : (r < .9 ? COLORS[Math.floor(rnd(3,5))] : COLORS[5]); }
+const sprites = {};
+function makeSprite(col){ const c = document.createElement("canvas"); c.width = c.height = 48; const g = c.getContext("2d"); const gr = g.createRadialGradient(24,24,0,24,24,24); gr.addColorStop(0,"#ffffff"); gr.addColorStop(.28,col); gr.addColorStop(1,"rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(0,0,48,48); return c; }
+COLORS.forEach(c => sprites[c] = makeSprite(c)); sprites["#ff9fd0"] = makeSprite("#ff9fd0"); sprites["#ff8fc7"] = makeSprite("#ff8fc7");
+function drawSprite(col, x, y, size){ const s = sprites[col] || sprites["#ffffff"]; const d = size * DPR * (SW/1150) * 3.1; ctx.drawImage(s, x*DPR - d/2, y*DPR - d/2, d, d); }
+function smooth(x){ x = Math.max(0, Math.min(1, x)); return x*x*(3-2*x); }
 for(let i=0;i<NP;i++){
   // v clustered near band edges: mix uniform + band-edge bias
   let v = Math.pow(Math.random(), .8);
@@ -177,8 +177,8 @@ for(let i=0;i<NP;i++){
   });
 }
 const ribbon = [];
-for(let i=0;i<520;i++){
-  const t = i / 520; // 0 bottom .. 1 top
+for(let i=0;i<720;i++){
+  const t = i / 720; // 0 bottom .. 1 top
   ribbon.push({ t, ang: t * Math.PI * 2 * 4.5 + .6, size: rnd(1.4, 2.6), tw: rnd(0,6.28) });
 }
 const heart = [];
@@ -223,7 +223,7 @@ function drawScene(now){
   const pGift = seg(t,"gift"), pSpiral = seg(t,"spiral"), pScatter = seg(t,"scatter"),
         pGather = seg(t,"gather"), pLight = seg(t,"light"), pRibbon = seg(t,"ribbon"),
         pHeart = seg(t,"heart");
-  const rot = t > 15.5 ? (t-15.5)*.05 : (pGather > 0 ? pGather*.4 : 0);
+  const rot = (t > 15.5 ? (t-15.5)*.05 : (pGather > 0 ? pGather*.4 : 0)) + rotOffset;
 
   // spiral light ball + threads (1-3s)
   if(pSpiral > 0 && pScatter < 1){
@@ -245,28 +245,21 @@ function drawScene(now){
     ctx.fillStyle = g; ctx.fillRect((hx-30)*DPR,(hy-30)*DPR,60*DPR,60*DPR);
   }
 
-  // main particles
+  // main particles: spiral-end -> disc -> tree, smooth blends
   if(pScatter > 0){
     for(const p of parts){
-      let pos, alpha = 1, sizeMul = 1;
       const d = discPos(p);
-      if(pGather <= 0){
-        const e = ease(Math.min(1, pScatter*1.4 - p.delay*.3));
-        const sx = CX + (d.x-CX)*.2, sy = SH*.5;
-        pos = { x: sx + (d.x-sx)*e, y: sy + (d.y-sy)*e };
-        alpha = .25 + .75*e;
-      } else {
-        const tp = treePos(p, rot);
-        const e = ease(Math.min(1, pGather*1.35 - p.delay*.35));
-        pos = { x: d.x + (tp.x-d.x)*e, y: d.y + (tp.y-d.y)*e };
-        alpha = .35 + .65*pLight;
-        sizeMul = .8 + .45*pLight;
-        if(pLight < 1 && pGather >= 1){ /* dim cone before light-up */ }
-      }
-      const tw = .7 + .3*Math.sin(now*.002*p.tws + p.tw);
+      const tp = treePos(p, rot);
+      const sp = treePos(p, 0);
+      const e1 = smooth(pScatter*1.25 - p.delay*.25);
+      const e2 = smooth(pGather*1.25 - p.delay*.25);
+      const x1 = sp.x + (d.x-sp.x)*e1, y1 = sp.y + (d.y-sp.y)*e1;
+      const x = x1 + (tp.x-x1)*e2, y = y1 + (tp.y-y1)*e2;
+      const alpha = (.3 + .7*e1) * (.35 + .65*pLight);
+      const sizeMul = .85 + .4*pLight;
+      const tw = .72 + .28*Math.sin(now*.002*p.tws + p.tw);
       ctx.globalAlpha = Math.max(0, Math.min(1, alpha)) * tw;
-      ctx.fillStyle = p.col;
-      ctx.beginPath(); ctx.arc(pos.x*DPR, pos.y*DPR, p.size*sizeMul*DPR*(SW/1150), 0, 6.29); ctx.fill();
+      drawSprite(p.col, x, y, p.size*sizeMul);
     }
     ctx.globalAlpha = 1;
   }
@@ -276,8 +269,8 @@ function drawScene(now){
     for(const gpart of ground){
       const x = CX + gpart.x * SW * .21, y = BASEY + SH*.012 + gpart.y * SH * .05;
       const tw = .6 + .4*Math.sin(now*.002 + gpart.tw);
-      ctx.globalAlpha = pLight * tw * .9; ctx.fillStyle = gpart.col;
-      ctx.beginPath(); ctx.arc(x*DPR, y*DPR, gpart.size*DPR*(SW/1150), 0, 6.29); ctx.fill();
+      ctx.globalAlpha = pLight * tw * .9;
+      drawSprite(gpart.col, x, y, gpart.size);
     }
     ctx.globalAlpha = 1;
     const g = ctx.createRadialGradient(CX*DPR,BASEY*DPR,2,CX*DPR,BASEY*DPR,SW*.2*DPR);
@@ -294,32 +287,28 @@ function drawScene(now){
       const front = Math.sin(ang) > -.25;
       const tw = .75 + .25*Math.sin(now*.003 + r.tw);
       ctx.globalAlpha = (front ? .95 : .3) * tw;
-      ctx.fillStyle = "#ff9fd0";
-      ctx.shadowColor = "rgba(255,130,195,.9)"; ctx.shadowBlur = 7*DPR;
-      ctx.beginPath(); ctx.arc(x*DPR, y*DPR, r.size*DPR*(SW/1150), 0, 6.29); ctx.fill();
-      ctx.shadowBlur = 0;
+      drawSprite("#ff9fd0", x, y, r.size*1.5);
     }
     ctx.globalAlpha = 1;
   }
 
   // heart (10.5s+)
   if(pHeart > 0){
-    const hs = SH * .062, hy0 = TOPY - SH*.028;
+    const hs = SH * .062 * (1 + heartPulse*.35), hy0 = TOPY - SH*.028;
     for(const h of heart){
       const e = ease(Math.min(1, pHeart*1.5 - h.from*.4));
       const tx = CX + h.hx*hs, ty = hy0 + h.hy*hs;
       const sx = CX + h.hx*hs*3.2, sy = hy0 + h.hy*hs*3.2 - SH*.04;
       const x = sx + (tx-sx)*e, y = sy + (ty-sy)*e;
       const tw = .75 + .25*Math.sin(now*.003 + h.tw);
-      ctx.globalAlpha = e * tw; ctx.fillStyle = h.col;
-      ctx.shadowColor = "rgba(255,120,185,.85)"; ctx.shadowBlur = 6*DPR;
-      ctx.beginPath(); ctx.arc(x*DPR, y*DPR, h.size*DPR*(SW/1150), 0, 6.29); ctx.fill();
-      ctx.shadowBlur = 0;
+      ctx.globalAlpha = e * tw;
+      drawSprite(h.col, x, y, h.size*1.1);
     }
     ctx.globalAlpha = 1;
   }
 
   drawGift(giftX, giftY, SW/900, ease(pGift), pGift < 1 ? .8 : .35);
+  drawSparks();
 }
 
 /* ---------- code typing ---------- */
@@ -388,21 +377,29 @@ function renderText(t){
 
 /* ---------- music: original file first, harp-pluck synth fallback ---------- */
 let musicOn = true, audioCtx = null, musicTimer = null, fileAudio = null, usingFile = false;
+let masterGain = null;
 function pluck(ctxA, freq, time, gain){
-  const dur = 2.6, len = Math.floor(ctxA.sampleRate * dur);
+  const dur = 2.8, len = Math.floor(ctxA.sampleRate * dur);
   const buf = ctxA.createBuffer(1, len, ctxA.sampleRate);
   const d = buf.getChannelData(0);
   const N = Math.round(ctxA.sampleRate / freq);
   for(let i=0;i<N;i++) d[i] = Math.random()*2-1;
-  for(let i=N;i<len;i++) d[i] = (d[i-N] + d[i-N+1]) * .5 * .996;
+  for(let i=N;i<len;i++) d[i] = (d[i-N] + d[i-N+1]) * .5 * .997;
   const src = ctxA.createBufferSource(); src.buffer = buf;
   const g = ctxA.createGain(); g.gain.value = gain;
-  const f = ctxA.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 3200;
-  src.connect(f); f.connect(g); g.connect(ctxA.destination);
+  const f = ctxA.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 3600;
+  src.connect(f); f.connect(g); g.connect(masterGain);
   src.start(time);
 }
 function startSynth(){
   audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if(audioCtx.state === "suspended") audioCtx.resume();
+  masterGain = audioCtx.createGain(); masterGain.gain.value = .95;
+  const delay = audioCtx.createDelay(1); delay.delayTime.value = .34;
+  const fb = audioCtx.createGain(); fb.gain.value = .3;
+  const wet = audioCtx.createGain(); wet.gain.value = .22;
+  masterGain.connect(audioCtx.destination);
+  masterGain.connect(delay); delay.connect(fb); fb.connect(delay); delay.connect(wet); wet.connect(audioCtx.destination);
   const scale = [523.25, 587.33, 659.25, 783.99, 880, 1046.5];
   const bass = [130.81, 174.61, 196, 146.83];
   const mel = [4,3,2,3, 4,5,4,3, 2,1,2,3, 2,0,1,2, 4,3,2,3, 5,4,3,2, 1,2,3,2, 1,0,-1,-1];
@@ -411,9 +408,9 @@ function startSynth(){
     if(!musicOn) return;
     const now = audioCtx.currentTime + .05;
     const m = mel[step % mel.length];
-    if(m >= 0) pluck(audioCtx, scale[m], now, .16);
-    if(step % 8 === 0) pluck(audioCtx, bass[(step/8|0) % 4], now, .12);
-    if(step % 2 === 0 && Math.random() < .5) pluck(audioCtx, scale[Math.floor(rnd(0,4))]/2, now + .02, .05);
+    if(m >= 0) pluck(audioCtx, scale[m], now, .3);
+    if(step % 8 === 0) pluck(audioCtx, bass[(step/8|0) % 4], now, .2);
+    if(step % 2 === 0 && Math.random() < .5) pluck(audioCtx, scale[Math.floor(rnd(0,4))]/2, now + .02, .09);
     step++;
     musicTimer = setTimeout(tick, 460);
   };
@@ -421,6 +418,7 @@ function startSynth(){
 }
 function startMusic(){
   if(!musicOn) return;
+  if(audioCtx && audioCtx.state === "suspended") audioCtx.resume();
   fileAudio = new Audio("music.mp3"); fileAudio.loop = true; fileAudio.volume = .9;
   fileAudio.play().then(() => { usingFile = true; }).catch(() => { if(musicOn) startSynth(); });
 }
@@ -430,66 +428,59 @@ function stopMusic(){
   if(audioCtx){ audioCtx.close(); audioCtx = null; }
 }
 
-/* ---------- ascii mode ---------- */
-const asciiEl = document.getElementById("asciiTree");
-let mode = qs.get("mode") === "ascii" ? "ascii" : "particle";
-let asciiCells = [], asciiTimer = null, asciiBuilt = false;
-const AROWS = 26, ACOLS = 45, AC = (ACOLS-1)/2;
-function buildAscii(){
-  asciiEl.innerHTML = ""; asciiCells = [];
-  asciiEl.style.fontSize = Math.max(8, SH / 34) + "px";
-  ["  ♥ ♥  "," ♥♥♥♥♥ ","  ♥♥♥  ","   ♥   "].forEach(hr => {
-    const d = document.createElement("div");
-    [...hr].forEach(ch => { const s = document.createElement("span"); s.textContent = ch; if(ch === "♥") s.className = "heart"; d.appendChild(s); });
-    asciiEl.appendChild(d);
-  });
-  const chars = [".","*","*","+","✦","o","*"];
-  for(let i=0;i<AROWS;i++){
-    const d = document.createElement("div"); d.className = "arow"; d.style.visibility = "hidden";
-    const half = 1.2 + i*.8 - (i%4===3 ? .7 : 0);
-    const ribX = AC + Math.sin(i*.85) * half * .82;
-    for(let j=0;j<ACOLS;j++){
-      const s = document.createElement("span");
-      if(Math.abs(j-AC) <= half){
-        const isRib = Math.abs(j-ribX) < 1.3, isLight = Math.random() < .13;
-        s.textContent = isRib ? "✦" : chars[Math.floor(Math.random()*chars.length)];
-        s.className = isRib ? "p" : (isLight ? ["p","y","r","w"][Math.floor(Math.random()*4)] : "g");
-        asciiCells.push({ el:s, row:i, rib:isRib, light:isLight });
-      } else s.textContent = " ";
-      d.appendChild(s);
-    }
-    asciiEl.appendChild(d);
+/* ---------- landscape ---------- */
+async function goLandscape(){
+  try {
+    if(document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
+    if(screen.orientation && screen.orientation.lock) await screen.orientation.lock("landscape");
+  } catch(e){
+    toast.textContent = "这个浏览器不支持一键横屏，请手动把手机横过来";
+    toast.classList.add("show"); setTimeout(() => toast.classList.remove("show"), 2600);
   }
-  for(let k=0;k<3;k++){
-    const d = document.createElement("div"); d.className = "arow"; d.style.visibility = "hidden";
-    const s = document.createElement("span"); s.textContent = " ".repeat(AC-1) + "|||"; s.className = "t";
-    d.appendChild(s); asciiEl.appendChild(d);
+}
+document.getElementById("fsBtn").addEventListener("click", goLandscape);
+document.getElementById("landBtn").addEventListener("click", goLandscape);
+
+/* ---------- tree interaction: drag to rotate, tap for sparkles ---------- */
+let rotOffset = 0, rotVel = 0, heartPulse = 0;
+const sparks = [];
+let drag = null;
+stage.addEventListener("pointerdown", e => {
+  drag = { x: e.clientX, y: e.clientY, t: performance.now(), moved: 0 };
+});
+stage.addEventListener("pointermove", e => {
+  if(!drag) return;
+  const dx = e.clientX - drag.x;
+  drag.moved += Math.abs(dx);
+  rotOffset += dx * .006; rotVel = dx * .006;
+  drag.x = e.clientX;
+});
+stage.addEventListener("pointerup", e => {
+  if(!drag) return;
+  const quick = performance.now() - drag.t < 300 && drag.moved < 8;
+  drag = null;
+  if(!quick || !playing) return;
+  const r = stage.getBoundingClientRect();
+  const x = (e.clientX - r.left) / r.width * SW, y = (e.clientY - r.top) / r.height * SH;
+  for(let i=0;i<42;i++){
+    const a = rnd(0, Math.PI*2), sp = rnd(.4, 2.4);
+    sparks.push({ x, y, vx: Math.cos(a)*sp, vy: Math.sin(a)*sp - .8, life: 1, col: COLORS[Math.floor(rnd(0,6))], size: rnd(1,2.6) });
   }
-  asciiBuilt = true;
+  const hy = TOPY - SH*.028;
+  if(Math.hypot(x-CX, y-hy) < SH*.09) heartPulse = 1;
+});
+function drawSparks(){
+  for(let i=sparks.length-1;i>=0;i--){
+    const s = sparks[i];
+    s.x += s.vx; s.y += s.vy; s.vy += .03; s.life -= .016;
+    if(s.life <= 0){ sparks.splice(i,1); continue; }
+    ctx.globalAlpha = s.life;
+    drawSprite(s.col, s.x, s.y, s.size * 3.2);
+  }
+  ctx.globalAlpha = 1;
+  rotOffset += rotVel; rotVel *= .94;
+  if(heartPulse > 0) heartPulse = Math.max(0, heartPulse - .02);
 }
-function revealAscii(instant){
-  if(!asciiBuilt) buildAscii();
-  asciiEl.querySelectorAll(".arow").forEach((r, idx) => { r.style.visibility = instant ? "visible" : "hidden"; if(!instant) setTimeout(() => r.style.visibility = "visible", 100 + idx*120); });
-  clearInterval(asciiTimer);
-  const t0 = performance.now();
-  asciiTimer = setInterval(() => {
-    const sweep = ((performance.now()-t0)/2600) % 1.5;
-    for(let n=0;n<26;n++){
-      const c = asciiCells[Math.floor(Math.random()*asciiCells.length)]; if(!c) continue;
-      if(c.rib){ const lit = c.row/AROWS <= sweep; c.el.className = lit ? "r" : "p"; c.el.textContent = lit ? "✦" : "*"; }
-      else if(c.light) c.el.textContent = ["✦","*","o","+"][Math.floor(Math.random()*4)];
-      else if(Math.random() < .3) c.el.textContent = [".","*","+"][Math.floor(Math.random()*3)];
-    }
-  }, 170);
-}
-function applyMode(){
-  const isA = mode === "ascii";
-  scene.style.display = isA ? "none" : "";
-  asciiEl.classList.toggle("on", isA);
-  document.getElementById("modeBtn").textContent = isA ? "粒子树" : "字符树";
-  if(isA){ if(playing || finished) revealAscii(finished); } else clearInterval(asciiTimer);
-}
-document.getElementById("modeBtn").addEventListener("click", () => { mode = mode === "ascii" ? "particle" : "ascii"; applyMode(); });
 
 /* ---------- flow ---------- */
 const prompt = document.getElementById("giftPrompt");
@@ -501,7 +492,6 @@ function startShow(){
   prompt.style.display = "none";
   controls.classList.remove("show");
   startMusic();
-  if(mode === "ascii") setTimeout(() => revealAscii(false), 4500);
   setTimeout(() => { finished = true; controls.classList.add("show"); }, 15800);
 }
 prompt.addEventListener("click", startShow);
@@ -524,7 +514,7 @@ document.getElementById("shareCancel").addEventListener("click", () => shareBox.
 document.getElementById("shareCopy").addEventListener("click", async () => {
   const to = document.getElementById("shareTo").value.trim() || "亲爱的你";
   const msg = document.getElementById("shareMsg").value.split("\n").map(s=>s.trim()).filter(Boolean).slice(0,6);
-  const url = location.origin + location.pathname + "?to=" + encodeURIComponent(to) + "&msg=" + encodeURIComponent(msg.join("|")) + (mode === "ascii" ? "&mode=ascii" : "");
+  const url = location.origin + location.pathname + "?to=" + encodeURIComponent(to) + "&msg=" + encodeURIComponent(msg.join("|"));
   try { await navigator.clipboard.writeText(url); }
   catch(e){ const ta = document.createElement("textarea"); ta.value = url; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); }
   shareBox.classList.remove("open");
@@ -539,9 +529,8 @@ function loop(now){
   if(t >= 0){ renderCode(t); renderText(t); }
   requestAnimationFrame(loop);
 }
-addEventListener("resize", () => { fitStage(); if(mode === "ascii"){ asciiBuilt = false; revealAscii(true); } });
+addEventListener("resize", fitStage);
 fitStage();
-applyMode();
 requestAnimationFrame(loop);
 if(qs.get("t")){ const tt = parseFloat(qs.get("t")); playing = true; playStart = performance.now() - tt*1000; prompt.style.display = "none"; if(tt > 15.5){ finished = true; controls.classList.add("show"); } }
 </script>
