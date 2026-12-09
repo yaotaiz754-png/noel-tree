@@ -288,8 +288,7 @@ function glRender(fade){
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
   gl.useProgram(glProg);
   gl.uniform2f(gl.getUniformLocation(glProg, "uRes"), glW, glH);
-  const buf = gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bindBuffer(gl.ARRAY_BUFFER, glBuf);
   const interleaved = new Float32Array(glCount * 7);
   for(let i=0;i<glCount;i++){
     interleaved.set(glPos.subarray(i*4, i*4+4), i*7);
@@ -301,7 +300,17 @@ function glRender(fade){
   gl.vertexAttribPointer(aPos, 4, gl.FLOAT, false, 28, 0);
   gl.vertexAttribPointer(aCol, 3, gl.FLOAT, false, 28, 16);
   gl.drawArrays(gl.POINTS, 0, glCount);
-  gl.deleteBuffer(buf);
+  gl.disableVertexAttribArray(aPos); gl.disableVertexAttribArray(aCol);
+  if(window.__glDiag){
+    const px = new Uint8Array(4 * 256);
+    gl.readPixels(Math.floor(glW/2)-8, Math.floor(glH/2)-8, 16, 16, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    let s = 0; for(const v of px) s += v;
+    window.__fboSum = s; window.__errPts = gl.getError();
+    window.__aPosLoc = aPos; window.__aColLoc = aCol;
+    window.__progOk = gl.getProgramParameter(glProg, gl.LINK_STATUS);
+    window.__fadeOk = gl.getProgramParameter(glFadeProg, gl.LINK_STATUS);
+    window.__fsLog = gl.getShaderInfoLog(gl.getAttachedShaders(glProg)[1]) || "";
+  }
   // blit to screen
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   gl.disable(gl.BLEND);
@@ -313,6 +322,12 @@ function glRender(fade){
   gl.uniform1i(gl.getUniformLocation(glFadeProg, "uTex"), 0);
   gl.uniform1f(gl.getUniformLocation(glFadeProg, "uFade"), 1.0);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  if(window.__glDiag){
+    const px2 = new Uint8Array(4 * 256);
+    gl.readPixels(Math.floor(glW/2)-8, Math.floor(glH/2)-8, 16, 16, gl.RGBA, gl.UNSIGNED_BYTE, px2);
+    let s2 = 0; for(const v of px2) s2 += v;
+    window.__scrSum = s2; window.__errBlit = gl.getError();
+  }
   // watchdog: if nothing rendered after warmup, fall back to 2D
   glFrames++;
   if(glFrames === 240 && glCount > 1000){
@@ -333,6 +348,7 @@ let glTested = false;
 function glSelfTest(){
   if(!GL_OK || glTested || !glW) return;
   glTested = true;
+  window.__glDiag = true;
   glCount = 0;
   for(let i=0;i<300;i++) pushP(SW/2 + (i%20-10)*4, SH/2 + (Math.floor(i/20)-7)*4, 3, 1, "#ffffff");
   glRender(0);
@@ -995,7 +1011,7 @@ function loop(now){
   if(new URLSearchParams(location.search).get("debug") === "1"){
     let d = document.getElementById("dbg");
     if(!d){ d = document.createElement("div"); d.id = "dbg"; d.style.cssText = "position:fixed;left:8px;bottom:8px;z-index:99;color:#0f0;background:rgba(0,0,0,.7);font:12px monospace;padding:6px;white-space:pre"; document.body.appendChild(d); }
-    d.textContent = "GL_OK=" + GL_OK + " testSum=" + window.__glTestSum + " watch=" + window.__glWatch + " frames=" + glFrames + " count=" + glCount + " err=" + (gl ? gl.getError() : "-") + " NP=" + NP + " parts=" + parts.length;
+    d.textContent = "GL_OK=" + GL_OK + " testSum=" + window.__glTestSum + " fboSum=" + window.__fboSum + " scrSum=" + window.__scrSum + " errPts=" + window.__errPts + " errBlit=" + window.__errBlit + " aPos=" + window.__aPosLoc + " aCol=" + window.__aColLoc + " progOk=" + window.__progOk + " fadeOk=" + window.__fadeOk + " fsLog=" + window.__fsLog + " watch=" + window.__glWatch + " frames=" + glFrames + " count=" + glCount;
   }
 }
 addEventListener("resize", fitStage);
