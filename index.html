@@ -373,7 +373,7 @@ const parts = [];
 const COLORS = ["#e6007e","#f72585","#d6336c","#ff2e88","#c9184a","#ff8c42","#a4133c"];
 function pickColor(){ const r = Math.random(); return r < .55 ? COLORS[Math.floor(rnd(0,3))] : (r < .85 ? COLORS[Math.floor(rnd(3,5))] : (r < .93 ? COLORS[5] : COLORS[6])); }
 const sprites = {};
-function makeSprite(col){ const c = document.createElement("canvas"); c.width = c.height = 48; const g = c.getContext("2d"); const gr = g.createRadialGradient(24,24,0,24,24,24); gr.addColorStop(0,"#ffffff"); gr.addColorStop(.28,col); gr.addColorStop(1,"rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(0,0,48,48); return c; }
+function makeSprite(col){ const c = document.createElement("canvas"); c.width = c.height = 48; const g = c.getContext("2d"); const gr = g.createRadialGradient(24,24,0,24,24,24); gr.addColorStop(0,"#ff8fb8"); gr.addColorStop(.28,col); gr.addColorStop(1,"rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(0,0,48,48); return c; }
 COLORS.forEach(c => sprites[c] = makeSprite(c)); sprites["#ff9fd0"] = makeSprite("#ff9fd0"); sprites["#ff8fc7"] = makeSprite("#ff8fc7"); sprites["#c14b8f"] = makeSprite("#c14b8f"); sprites["#a83a78"] = makeSprite("#a83a78"); sprites["#ffffff"] = makeSprite("#ffffff"); sprites["#ff9ec4"] = makeSprite("#ff9ec4"); sprites["#ffb7d9"] = makeSprite("#ffb7d9"); sprites["#ffd98a"] = makeSprite("#ffd98a");
 function drawSprite(col, x, y, size){ const s = sprites[col] || sprites["#ffffff"]; const d = size * DPR * (SW/1150) * 3.1; ctx.drawImage(s, x*DPR - d/2, y*DPR - d/2, d, d); }
 function smooth(x){ x = Math.max(0, Math.min(1, x)); return x*x*(3-2*x); }
