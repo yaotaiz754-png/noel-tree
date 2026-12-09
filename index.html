@@ -3,372 +3,442 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Merry Christmas · 代码给你写的圣诞树</title>
+<title>Merry Christmas</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap" rel="stylesheet">
-<meta name="description" content="来自代码的浪漫：一棵粒子圣诞树，送给今年一起过圣诞的你。">
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Zhi+Mang+Xing&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html,body { height:100%; background:#000; overflow:hidden; }
-  body { font-family:"PingFang SC","Microsoft YaHei",sans-serif; color:#fff; }
-  #sky { position:fixed; inset:0; width:100%; height:100%; }
-  #scene { position:fixed; inset:0; width:100%; height:100%; }
-  .vignette { position:fixed; inset:0; pointer-events:none; background:radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(0,0,0,.55) 100%); }
+  html,body { width:100%; height:100%; background:#000; overflow:hidden; font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif; }
+  #stage { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); background:#000; overflow:hidden; }
+  canvas { position:absolute; left:0; top:0; }
+  #vignette { position:absolute; inset:0; pointer-events:none; background:radial-gradient(ellipse at 50% 46%, transparent 55%, rgba(0,0,0,.55) 100%); }
 
-  /* code panel */
-  #codePanel {
-    position:fixed; left:14px; top:14px; width:min(330px, 72vw);
-    background:rgba(13,13,20,.82); border:1px solid rgba(255,150,190,.22);
-    border-radius:12px; backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
-    box-shadow:0 8px 32px rgba(0,0,0,.5); z-index:5; overflow:hidden;
-  }
-  #codeHead { display:flex; align-items:center; gap:6px; padding:8px 12px; border-bottom:1px solid rgba(255,255,255,.07); font-size:12px; color:#c9c9d6; }
-  .dot { width:10px; height:10px; border-radius:50%; }
-  #codeBody { padding:10px 12px 12px 8px; font-family:"SF Mono",Consolas,"Courier New",monospace; font-size:12.5px; line-height:1.75; min-height:252px; }
-  .cline { display:flex; white-space:pre; }
-  .ln { width:22px; text-align:right; margin-right:10px; color:#55556a; user-select:none; flex:none; }
-  .kw { color:#e879f9; } .str { color:#fbbf24; } .cm { color:#6b7280; font-style:italic; }
-  .fn { color:#7dd3fc; } .var { color:#f9a8d4; } .pl { color:#e5e7eb; }
-  #cursor { display:inline-block; width:7px; height:14px; background:#f9a8d4; vertical-align:-2px; animation:blink 1s steps(1) infinite; }
+  /* code: fully transparent, no panel */
+  #codeWrap { position:absolute; left:2%; top:6.5%; width:24%; z-index:5; font-family:"JetBrains Mono",Consolas,monospace; }
+  #fileName { color:#e8e4ea; font-size:calc(var(--u)*1.55); letter-spacing:.5px; padding-left:2%; }
+  #fileLine { height:2px; margin-top:calc(var(--u)*.7); width:96%;
+    background:linear-gradient(90deg,#ff7eb6 0 33%, rgba(190,190,200,.55) 33% 100%); }
+  #code { margin-top:calc(var(--u)*2.2); font-size:calc(var(--u)*1.32); line-height:1.62; }
+  .cl { display:flex; white-space:pre; position:relative; }
+  .cl .no { width:2.2em; text-align:right; padding-right:.8em; color:#5c5c66; flex:none; }
+  .cl .tx { color:#d8d8e0; }
+  .cl.cur::before { content:""; position:absolute; left:-4px; top:12%; height:76%; width:3px; background:#ff7eb6; border-radius:2px; box-shadow:0 0 6px rgba(255,126,182,.8); }
+  .kw { color:#ff7eb6; } .id { color:#e6f2f0; } .mt { color:#7fe3c3; } .st { color:#fdf3e3; } .cm { color:#8a8a94; } .pn { color:#c9c9d4; }
+  #cursor { display:inline-block; width:.55em; height:1.05em; background:#fff; vertical-align:-.18em; margin-left:1px; animation:blink 1s steps(1) infinite; box-shadow:0 0 6px rgba(255,255,255,.7); }
   @keyframes blink { 50% { opacity:0; } }
 
-  /* gift start */
-  #giftWrap { position:fixed; left:50%; bottom:16%; transform:translateX(-50%); z-index:6; text-align:center; cursor:pointer; transition:opacity .6s; }
-  #gift { font-size:64px; filter:drop-shadow(0 0 22px rgba(255,120,180,.85)); animation:pulse 1.6s ease-in-out infinite; }
-  @keyframes pulse { 0%,100%{ transform:scale(1);} 50%{ transform:scale(1.09);} }
-  #giftTip { margin-top:8px; font-size:14px; color:#ffd7ea; letter-spacing:2px; text-shadow:0 0 12px rgba(255,120,180,.6); }
+  /* gift prompt */
+  #giftPrompt { position:absolute; left:50%; top:80%; transform:translate(-50%,0); z-index:6; color:#ffd9ec; font-size:calc(var(--u)*1.7); letter-spacing:3px; text-shadow:0 0 12px rgba(255,126,182,.8); animation:pulse 1.6s ease-in-out infinite; cursor:pointer; }
+  @keyframes pulse { 50% { opacity:.45; } }
 
-  /* blessing */
-  #blessing { position:fixed; right:5%; top:22%; z-index:5; text-align:left; max-width:340px; opacity:0; }
-  #merry { font-family:"Great Vibes","Snell Roundhand",cursive; font-size:clamp(38px,7vw,58px); color:#fff; text-shadow:0 0 18px rgba(255,160,205,.75), 0 0 42px rgba(255,120,180,.4); overflow:hidden; white-space:nowrap; width:0; }
-  #toLine { margin-top:14px; font-size:16px; color:#ffd7ea; letter-spacing:1px; opacity:0; transform:translateY(8px); transition:all .8s; }
-  .bline { margin-top:7px; font-size:15px; line-height:1.7; color:#fff; text-shadow:0 1px 6px #000, 0 0 14px rgba(0,0,0,.9), 0 0 26px rgba(255,140,190,.35); opacity:0; transform:translateY(8px); transition:all .8s; }
-  .show { opacity:1 !important; transform:translateY(0) !important; }
+  /* right text */
+  #merry { position:absolute; left:65.5%; top:17.5%; width:33%; z-index:5; font-family:"Great Vibes","Snell Roundhand",cursive; font-size:calc(var(--u)*4.1); color:#fff0f7; text-shadow:0 0 14px rgba(255,150,200,.75),0 0 34px rgba(255,120,180,.4); white-space:nowrap; }
+  #merry span { opacity:0; }
+  #bless { position:absolute; left:66%; top:33%; width:28%; z-index:5; font-family:"Zhi Mang Xing","KaiTi","STKaiti",serif; font-size:calc(var(--u)*1.92); line-height:1.62; color:#fff5fa; text-shadow:0 0 8px rgba(255,170,210,.55),0 1px 2px rgba(0,0,0,.6); }
+  #bless .bl { white-space:nowrap; }
 
   /* controls */
-  #controls { position:fixed; left:50%; bottom:calc(18px + env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:7; display:flex; gap:10px; opacity:0; pointer-events:none; transition:opacity .6s; flex-wrap:wrap; justify-content:center; width:94vw; }
+  #controls { position:absolute; right:2%; bottom:3%; z-index:8; display:flex; gap:8px; opacity:0; pointer-events:none; transition:opacity .7s; }
   #controls.show { opacity:1; pointer-events:auto; }
-  .btn { border:1px solid rgba(255,170,210,.45); background:rgba(30,10,22,.72); color:#ffe4f1; padding:9px 15px; border-radius:999px; font-size:13.5px; letter-spacing:1px; cursor:pointer; backdrop-filter:blur(4px); white-space:nowrap; }
-  .btn:active { background:rgba(120,30,70,.8); }
+  .btn { border:1px solid rgba(255,170,210,.45); background:rgba(30,10,22,.7); color:#ffe4f1; padding:8px 16px; border-radius:999px; font-size:13px; letter-spacing:1px; cursor:pointer; white-space:nowrap; }
 
-  /* share dialog */
-  #shareBox { position:fixed; inset:0; z-index:20; background:rgba(0,0,0,.72); display:none; align-items:center; justify-content:center; }
+  #rotateHint { position:fixed; left:50%; bottom:calc(10px + env(safe-area-inset-bottom)); transform:translateX(-50%); color:#cbb8c6; font-size:12.5px; letter-spacing:1px; z-index:9; display:none; text-align:center; width:92vw; }
+  @media (orientation:portrait) { #rotateHint { display:block; } }
+
+  /* share */
+  #shareBox { position:fixed; inset:0; background:rgba(0,0,0,.72); z-index:20; display:none; align-items:center; justify-content:center; }
   #shareBox.open { display:flex; }
-  .card { width:min(360px,88vw); background:#14101c; border:1px solid rgba(255,150,190,.3); border-radius:16px; padding:20px; }
-  .card h3 { font-size:16px; color:#ffd7ea; margin-bottom:12px; letter-spacing:1px; }
-  .card label { font-size:13px; color:#c9c9d6; display:block; margin:10px 0 5px; }
-  .card input, .card textarea { width:100%; background:#0b0912; border:1px solid rgba(255,255,255,.16); border-radius:8px; color:#fff; padding:9px 11px; font-size:14px; outline:none; }
-  .card textarea { height:74px; resize:none; line-height:1.6; }
-  .card .row { display:flex; gap:10px; margin-top:16px; }
-  .card .row .btn { flex:1; }
-  #toast { position:fixed; left:50%; top:12%; transform:translateX(-50%); z-index:30; background:rgba(20,12,24,.92); border:1px solid rgba(255,170,210,.4); color:#ffe4f1; padding:10px 20px; border-radius:999px; font-size:14px; opacity:0; transition:opacity .4s; pointer-events:none; }
+  .shareCard { width:min(86vw,380px); background:#1c0f18; border:1px solid rgba(255,170,210,.4); border-radius:16px; padding:20px; color:#ffeef6; }
+  .shareCard h3 { font-size:16px; margin-bottom:12px; letter-spacing:1px; }
+  .shareCard label { font-size:12.5px; color:#e7c9da; display:block; margin:10px 0 5px; }
+  .shareCard input,.shareCard textarea { width:100%; background:#2a1622; border:1px solid rgba(255,170,210,.3); border-radius:9px; color:#fff; padding:9px 11px; font-size:14px; outline:none; }
+  .shareCard textarea { height:86px; resize:none; line-height:1.5; }
+  .shareBtns { display:flex; gap:10px; margin-top:16px; }
+  .shareBtns .btn { flex:1; }
+  #toast { position:fixed; left:50%; bottom:12%; transform:translateX(-50%); background:rgba(40,14,30,.92); color:#ffe4f1; padding:10px 18px; border-radius:999px; font-size:13.5px; z-index:30; opacity:0; pointer-events:none; transition:opacity .4s; border:1px solid rgba(255,170,210,.4); }
   #toast.show { opacity:1; }
 
-  /* ascii tree */
-  #asciiTree { position:fixed; left:50%; top:54%; transform:translate(-50%,-50%); z-index:4; display:none;
-    font-family:"SF Mono",Consolas,"Courier New",monospace; line-height:1.18; text-align:center; white-space:pre;
-    text-shadow:0 0 8px rgba(120,255,170,.35); user-select:none; }
+  /* ascii mode */
+  #asciiTree { position:absolute; left:50%; top:52%; transform:translate(-50%,-50%); z-index:4; display:none; font-family:Consolas,"Courier New",monospace; line-height:1.16; text-align:center; white-space:pre; text-shadow:0 0 8px rgba(120,255,170,.35); user-select:none; }
   #asciiTree.on { display:block; }
   #asciiTree .g { color:#4ade80; } #asciiTree .p { color:#f9a8d4; } #asciiTree .y { color:#fde68a; }
   #asciiTree .r { color:#fb7185; } #asciiTree .w { color:#f8fafc; } #asciiTree .t { color:#b45309; }
   #asciiTree .heart { color:#ff6b9d; text-shadow:0 0 12px rgba(255,107,157,.8); }
-
-  @media (max-width:640px) {
-    #codePanel { width:min(280px,68vw); }
-    #codeBody { font-size:11.5px; min-height:216px; }
-    #blessing { right:50%; transform:translateX(50%); top:auto; bottom:15%; text-align:center; width:88vw; }
-    #merry { margin:0 auto; }
-    #giftWrap { bottom:26%; }
-  }
 </style>
 </head>
 <body>
-<canvas id="sky"></canvas>
-<canvas id="scene"></canvas>
-<div id="asciiTree"></div>
-<div class="vignette"></div>
-
-<div id="codePanel">
-  <div id="codeHead"><span class="dot" style="background:#f87171"></span><span class="dot" style="background:#fbbf24"></span><span class="dot" style="background:#4ade80"></span><span style="margin-left:6px">noel.js</span></div>
-  <div id="codeBody"></div>
+<div id="stage">
+  <canvas id="sky"></canvas>
+  <canvas id="scene"></canvas>
+  <div id="asciiTree"></div>
+  <div id="vignette"></div>
+  <div id="codeWrap">
+    <div id="fileName">noel.js</div>
+    <div id="fileLine"></div>
+    <div id="code"></div>
+  </div>
+  <div id="giftPrompt">点 开 礼 物</div>
+  <div id="merry"></div>
+  <div id="bless"></div>
+  <div id="controls">
+    <button class="btn" id="replayBtn">再看一次</button>
+    <button class="btn" id="modeBtn">字符树</button>
+    <button class="btn" id="shareBtn">送给朋友</button>
+    <button class="btn" id="musicBtn">音乐：开</button>
+  </div>
 </div>
-
-<div id="giftWrap">
-  <div id="gift">🎁</div>
-  <div id="giftTip">点 开 礼 物</div>
-</div>
-
-<div id="blessing">
-  <div id="merry">Merry Christmas</div>
-  <div id="toLine"></div>
-  <div id="blines"></div>
-</div>
-
-<div id="controls">
-  <button class="btn" id="replayBtn">再看一次</button>
-  <button class="btn" id="modeBtn">字符树</button>
-  <button class="btn" id="shareBtn">送给朋友</button>
-  <button class="btn" id="musicBtn">音乐：开</button>
-</div>
+<div id="rotateHint">横屏观看，效果和原视频一样</div>
 
 <div id="shareBox">
-  <div class="card">
-    <h3>把这棵树送给朋友</h3>
-    <label>送给谁（称呼）</label>
-    <input id="toInput" maxlength="20" placeholder="亲爱的你">
+  <div class="shareCard">
+    <h3>送给朋友</h3>
+    <label>称呼</label>
+    <input id="shareTo" maxlength="12" placeholder="亲爱的你">
     <label>祝福语（每行一句）</label>
-    <textarea id="msgInput" maxlength="120"></textarea>
-    <div class="row">
-      <button class="btn" id="cancelShare">取消</button>
-      <button class="btn" id="copyLink">复制祝福链接</button>
+    <textarea id="shareMsg"></textarea>
+    <div class="shareBtns">
+      <button class="btn" id="shareCancel">取消</button>
+      <button class="btn" id="shareCopy">复制专属链接</button>
     </div>
   </div>
 </div>
 <div id="toast"></div>
 
-<audio id="bgm" src="music.mp3" loop preload="auto"></audio>
-
 <script>
-"use strict";
-/* ---------- params ---------- */
 const qs = new URLSearchParams(location.search);
-const DEFAULT_MSG = ["圣诞快乐！","但愿这个冬天，爱与好运同在，","在无法预料的未来里，","我们平安就好。","祝眉目舒展，顺问冬安。"];
-const toName = (qs.get("to") || "亲爱的你").slice(0,20);
-const msgLines = (qs.get("msg") ? qs.get("msg").split("|") : DEFAULT_MSG).slice(0,6);
-document.getElementById("toLine").textContent = "TO：" + toName;
-const blinesEl = document.getElementById("blines");
-msgLines.forEach(t => { const d = document.createElement("div"); d.className = "bline"; d.textContent = t; blinesEl.appendChild(d); });
+const stage = document.getElementById("stage");
+let SW = 0, SH = 0;
+function fitStage(){
+  const vw = innerWidth, vh = innerHeight;
+  let w = Math.min(vw, vh * 16 / 9), h = w * 9 / 16;
+  if(h > vh){ h = vh; w = h * 16 / 9; }
+  SW = w; SH = h;
+  stage.style.width = w + "px"; stage.style.height = h + "px";
+  stage.style.setProperty("--u", (w / 100) + "px");
+  [sky, scene].forEach(c => { c.width = w * DPR; c.height = h * DPR; c.style.width = w + "px"; c.style.height = h + "px"; });
+  buildSky(); layoutTree();
+}
+const DPR = Math.min(devicePixelRatio || 1, 2);
+const sky = document.getElementById("sky"), scene = document.getElementById("scene");
+const sctx = sky.getContext("2d"), ctx = scene.getContext("2d");
+function rnd(a,b){ return a + Math.random()*(b-a); }
 
-/* ---------- sky ---------- */
-const sky = document.getElementById("sky"), sctx = sky.getContext("2d");
-let stars = [];
-function sizeSky(){ sky.width = innerWidth; sky.height = innerHeight;
-  stars = Array.from({length: Math.min(260, innerWidth*innerHeight/6000)}, () => ({x:Math.random()*sky.width, y:Math.random()*sky.height, r:Math.random()*1.4+.3, p:Math.random()*Math.PI*2, s:.4+Math.random()})); }
-sizeSky(); addEventListener("resize", sizeSky);
-function drawSky(t){ sctx.clearRect(0,0,sky.width,sky.height);
-  for(const st of stars){ const a = .35 + .65*Math.abs(Math.sin(t*.0006*st.s + st.p));
-    sctx.globalAlpha = a; sctx.fillStyle = "#fff"; sctx.beginPath(); sctx.arc(st.x, st.y, st.r, 0, 7); sctx.fill(); }
-  sctx.globalAlpha = 1; }
+/* ---------- sky: stars + snow ---------- */
+let stars = [], snow = [];
+function buildSky(){
+  stars = Array.from({length:170}, () => ({ x:Math.random(), y:Math.random(), r:rnd(.5,1.5), p:rnd(0,6.28), s:rnd(.4,1.4) }));
+  snow = Array.from({length:130}, () => ({ x:Math.random(), y:Math.random(), r:rnd(1,2.6), v:rnd(.012,.04), sway:rnd(0,6.28), a:rnd(.35,.95) }));
+}
+function drawSky(t){
+  sctx.clearRect(0,0,SW*DPR,SH*DPR);
+  for(const s of stars){
+    const tw = .55 + .45*Math.sin(t*.001*s.s + s.p);
+    sctx.fillStyle = `rgba(255,255,255,${.75*tw})`;
+    sctx.beginPath(); sctx.arc(s.x*SW*DPR, s.y*SH*DPR, s.r*DPR*.8, 0, 6.29); sctx.fill();
+  }
+  for(const f of snow){
+    f.y += f.v*.016; f.sway += .008;
+    if(f.y > 1.02){ f.y = -.02; f.x = Math.random(); }
+    const x = (f.x + Math.sin(f.sway)*.006) * SW * DPR;
+    sctx.fillStyle = `rgba(255,255,255,${f.a})`;
+    sctx.beginPath(); sctx.arc(x, f.y*SH*DPR, f.r*DPR*.8, 0, 6.29); sctx.fill();
+  }
+}
+
+/* ---------- tree geometry (stage %) ---------- */
+let CX, TOPY, BASEY, BASEW;
+function layoutTree(){
+  CX = SW * .50; TOPY = SH * .145; BASEY = SH * .93; BASEW = SW * .345;
+}
+function coneR(v){ // v: 0 top .. 1 bottom, radius with 7 layered bands
+  const band = Math.sin(v * Math.PI * 7) * .06;
+  return (BASEW/2) * Math.pow(v, .92) * (1 + band * v);
+}
+function treePos(p, rot){
+  const v = p.v, ang = p.ang + rot, r = coneR(v) * p.rad;
+  const x = CX + Math.cos(ang) * r;
+  const y = TOPY + (BASEY - TOPY) * v + Math.sin(ang) * r * .16;
+  return { x, y, depth: Math.sin(ang) };
+}
 
 /* ---------- particles ---------- */
-const cv = document.getElementById("scene"), ctx = cv.getContext("2d");
-let W, H, CX, CY, SCALE;
-function sizeScene(){ W = cv.width = innerWidth; H = cv.height = innerHeight;
-  CX = W/2; CY = W < 640 ? H*0.60 : H*0.50; SCALE = Math.min(W, H) * (W < 640 ? 0.35 : 0.40); }
-sizeScene(); addEventListener("resize", sizeScene);
-
-const TREE_H = 2.2, TREE_R = 1.05;
-function treeTarget(){
-  const band = Math.floor(Math.pow(Math.random(), .8) * 8);        // 8 layer bands
-  const y = -TREE_H/2 + (band + Math.random()) / 8 * TREE_H;        // y up
-  const rMax = TREE_R * (1 - (y + TREE_H/2) / TREE_H * .92);
-  const r = rMax * Math.sqrt(Math.random());
-  const a = Math.random() * Math.PI * 2;
-  return { x: Math.cos(a)*r, y, z: Math.sin(a)*r };
-}
-function heartTarget(){
-  const t = Math.random() * Math.PI * 2, s = Math.sqrt(Math.random());
-  const hx = 16*Math.pow(Math.sin(t),3);
-  const hy = 13*Math.cos(t) - 5*Math.cos(2*t) - 2*Math.cos(3*t) - Math.cos(4*t);
-  return { x: hx*s*.012, y: TREE_H/2 + .16 + hy*s*.012, z: (Math.random()-.5)*.05 };
-}
-const N = innerWidth < 640 ? 1500 : 2400;
+const NP = 2600;
 const parts = [];
-for(let i=0;i<N;i++){
-  const kind = i % 7 === 0 ? "ribbon" : (i % 16 === 0 ? "heart" : "tree");
-  const p = { kind, x:0, y:-TREE_H/2-.12, z:0, sx:0, sy:0, sz:0, tx:0, ty:0, tz:0,
-              ph: Math.random()*Math.PI*2, sz2: .7 + Math.random()*1.5, hue: Math.random() };
-  if(kind === "tree"){ const t = treeTarget(); p.hx=t.x; p.hy=t.y; p.hz=t.z; }
-  if(kind === "heart"){ const t = treeTarget(); t.y = TREE_H/2 - Math.random()*.35; p.hx=t.x*.4; p.hy=t.y; p.hz=t.z*.4;
-    const h = heartTarget(); p.heartX=h.x; p.heartY=h.y; p.heartZ=h.z; }
-  if(kind === "ribbon"){
-    const u = Math.random(); const a = u * Math.PI * 2 * 3.5 + .6;
-    const y = -TREE_H/2 + u * TREE_H * .96;
-    const r = TREE_R * (1 - (y + TREE_H/2) / TREE_H * .92) * 1.02;
-    p.hx = Math.cos(a)*r; p.hy = y; p.hz = Math.sin(a)*r; p.u = u;
-  }
-  p.tx = p.hx; p.ty = p.hy; p.tz = p.hz;
-  parts.push(p);
+const COLORS = ["#ffb7d9","#ff8fc7","#ffd3e8","#ffffff","#f4f6ff","#ffd98a"];
+function pickColor(){ const r = Math.random(); return r < .55 ? COLORS[Math.floor(rnd(0,3))] : (r < .9 ? COLORS[Math.floor(rnd(3,5))] : COLORS[5]); }
+for(let i=0;i<NP;i++){
+  // v clustered near band edges: mix uniform + band-edge bias
+  let v = Math.pow(Math.random(), .8);
+  if(Math.random() < .45){ const band = Math.floor(rnd(0,7)); v = (band + rnd(.72,1)) / 7; }
+  parts.push({
+    v, ang: rnd(0, Math.PI*2), rad: rnd(.55, 1), col: pickColor(),
+    size: rnd(.9, 2.3), tw: rnd(0, 6.28), tws: rnd(.6, 2),
+    discX: 0, discY: 0, delay: Math.random()
+  });
 }
-function setStageTargets(stage){
-  for(const p of parts){
-    p.sx = p.x; p.sy = p.y; p.sz = p.z;
-    if(stage === "spiral"){ const a = p.ph + p.hue*4; p.tx = Math.cos(a)*.3; p.ty = -TREE_H/2 + p.hue*TREE_H*.7; p.tz = Math.sin(a)*.3; }
-    else if(stage === "scatter"){ const a = Math.random()*Math.PI*2, r = .4 + Math.random()*1.5;
-      p.tx = Math.cos(a)*r; p.ty = -TREE_H/2 + .15 + (Math.random()-.5)*.22; p.tz = Math.sin(a)*r*.6; }
-    else if(stage === "tree"){ p.tx=p.hx; p.ty=p.hy; p.tz=p.hz; }
-    else if(stage === "ribbon"){ p.tx=p.hx; p.ty=p.hy; p.tz=p.hz; }
-    else if(stage === "heart"){ if(p.kind === "heart"){ p.tx=p.heartX; p.ty=p.heartY; p.tz=p.heartZ; } else { p.tx=p.hx; p.ty=p.hy; p.tz=p.hz; } }
-  }
+const ribbon = [];
+for(let i=0;i<520;i++){
+  const t = i / 520; // 0 bottom .. 1 top
+  ribbon.push({ t, ang: t * Math.PI * 2 * 4.5 + .6, size: rnd(1.4, 2.6), tw: rnd(0,6.28) });
 }
-let stageStart = 0, stageDur = 1, curStage = "idle", rot = 0, ribbonLit = 0, lastNow = 0;
-function ease(t){ return t<.5 ? 4*t*t*t : 1 - Math.pow(-2*t+2,3)/2; }
+const heart = [];
+for(let i=0;i<300;i++){
+  const a = rnd(0, Math.PI*2), rr = Math.pow(Math.random(), .5);
+  const hx = 16*Math.pow(Math.sin(a),3), hy = 13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a);
+  heart.push({ hx: hx/17*rr, hy: -hy/17*rr, col: Math.random()<.7 ? "#ff8fc7" : "#ffd3e8", size: rnd(1,2.2), tw: rnd(0,6.28), from: rnd(0,1) });
+}
+const ground = [];
+for(let i=0;i<420;i++){
+  const a = rnd(0, Math.PI*2), rr = Math.pow(Math.random(), .6);
+  ground.push({ x: Math.cos(a)*rr, y: Math.sin(a)*rr*.22, col: Math.random()<.6 ? "#ffb7d9" : "#ffd98a", size: rnd(.8,2), tw: rnd(0,6.28) });
+}
+function discPos(p){ return { x: CX + p.discX * SW * .35, y: SH*.52 + p.discY * SH * .16 }; }
+parts.forEach(p => { const a = rnd(0,Math.PI*2), rr = Math.pow(Math.random(),.5); p.discX = Math.cos(a)*rr; p.discY = Math.sin(a)*rr; });
+
+/* ---------- timeline ---------- */
+const T = { gift:[0,1], spiral:[1,3], scatter:[3,4.5], gather:[4.5,6.5], light:[6.5,9], ribbon:[9,10.5], heart:[10.5,11.5], merry:[11.5,13], bless:[13,15.5], hold:[15.5,1e9] };
+function seg(t, name){ const [a,b] = T[name]; return Math.max(0, Math.min(1, (t-a)/(b-a))); }
+function ease(x){ return x<.5 ? 2*x*x : 1-Math.pow(-2*x+2,2)/2; }
+let playing = false, playStart = 0, finished = false;
+
+function drawGift(x, y, s, openP, glow){
+  ctx.save(); ctx.translate(x*DPR, y*DPR); ctx.scale(DPR*s, DPR*s);
+  if(glow > 0){ const g = ctx.createRadialGradient(0,-6,2,0,-6,46); g.addColorStop(0,`rgba(255,210,235,${.55*glow})`); g.addColorStop(1,"rgba(255,210,235,0)"); ctx.fillStyle = g; ctx.fillRect(-46,-52,92,92); }
+  ctx.fillStyle = "#ff8fc7"; ctx.fillRect(-13,-2,26,17);
+  ctx.fillStyle = "#ffd98a"; ctx.fillRect(-2.5,-2,5,17);
+  ctx.save(); ctx.translate(-13,-2); ctx.rotate(-openP*.9);
+  ctx.fillStyle = "#ffa8d2"; ctx.fillRect(0,-6,26,6);
+  ctx.fillStyle = "#ffd98a"; ctx.fillRect(10.5,-6,5,6);
+  ctx.restore();
+  if(openP > 0){ ctx.fillStyle = `rgba(255,240,250,${openP})`; ctx.beginPath(); ctx.ellipse(0,-4,9*openP,3.4*openP,0,0,6.29); ctx.fill(); }
+  ctx.restore();
+}
+
 function drawScene(now){
-  ctx.clearRect(0,0,W,H);
-  // ground ripple
-  const gy = CY + (TREE_H/2+.18)*SCALE;
-  for(let i=0;i<3;i++){ const rr = ((now*.02 + i*40) % 120);
-    ctx.strokeStyle = `rgba(255,170,210,${.14*(1-rr/120)})`; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.ellipse(CX, gy, rr*SCALE/90, rr*SCALE/300, 0, 0, 7); ctx.stroke(); }
-  const t = curStage === "idle" ? 0 : Math.max(0, Math.min(1, (performance.now() - stageStart) / stageDur)), e = ease(t);
-  rot += (curStage === "idle" ? 0 : .0035);
-  const cosr = Math.cos(rot), sinr = Math.sin(rot);
-  const sorted = parts.map(p => {
-    p.x = p.sx + (p.tx - p.sx)*e; p.y = p.sy + (p.ty - p.sy)*e; p.z = p.sz + (p.tz - p.sz)*e;
-    const rx = p.x*cosr - p.z*sinr, rz = p.x*sinr + p.z*cosr;
-    return { p, rx, rz };
-  }).sort((a,b) => a.rz - b.rz);
-  for(const {p, rx, rz} of sorted){
-    if(curStage === "idle" && p.kind !== "tree") continue;
-    const depth = Math.max(0, Math.min(1, (rz + 1.6) / 3.2));
-    const sx = CX + rx*SCALE, sy = CY - p.y*SCALE;
-    const tw = .55 + .45*Math.sin(now*.004 + p.ph*7);
-    let r, g, b, a = .35 + .65*depth;
-    if(p.kind === "ribbon" && ribbonLit > 0 && p.u <= ribbonLit){ r=255; g=90; b=160; a = .5+.5*depth; }
-    else if(p.kind === "heart" && curStage === "heart"){ r=255; g=120; b=180; }
-    else { const m = p.hue; r=255; g=235-60*m; b=245-30*m; }
-    ctx.fillStyle = `rgba(${r},${g},${b},${(a*tw).toFixed(3)})`;
-    let rad = p.sz2 * (.6 + depth*.8);
-    if(p.kind === "ribbon" && ribbonLit > 0 && p.u <= ribbonLit) rad *= 1.9;
-    if(p.kind === "heart" && curStage === "heart") rad *= 2.2;
-    ctx.beginPath(); ctx.arc(sx, sy, rad, 0, 7); ctx.fill();
-    if(p.hue > .93){ ctx.strokeStyle = `rgba(255,210,235,${.5*tw})`; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(sx-rad*3.2, sy); ctx.lineTo(sx+rad*3.2, sy); ctx.moveTo(sx, sy-rad*3.2); ctx.lineTo(sx, sy+rad*3.2); ctx.stroke(); }
-  }
-}
-function loop(now){ lastNow = now; drawSky(now); drawScene(now); requestAnimationFrame(loop); }
-requestAnimationFrame(loop);
+  const t = playing ? (now - playStart)/1000 : -1;
+  ctx.clearRect(0,0,SW*DPR,SH*DPR);
+  const giftX = CX, giftY = SH*.945;
+  if(t < 0){ drawGift(giftX, giftY, SW/900, 0, .5+.3*Math.sin(now*.003)); return; }
 
-/* ---------- code typing + stage sequence ---------- */
-const CODE = [
-  { html:'<span class="cm">// Christmas Eve</span>', text:'// Christmas Eve' },
-  { html:'<span class="kw">const</span> <span class="var">tree</span> <span class="pl">=</span> <span class="kw">new</span> <span class="fn">Pine</span><span class="pl">();</span>', text:'const tree = new Pine();' },
-  { html:'', text:'' },
-  { html:'<span class="kw">const</span> <span class="var">light</span> <span class="pl">=</span> <span class="var">gift</span><span class="pl">.</span><span class="fn">open</span><span class="pl">();</span>', text:'const light = gift.open();', stage:'spiral', dur:2600 },
-  { html:'<span class="kw">await</span> <span class="var">light</span><span class="pl">.</span><span class="fn">spiral</span><span class="pl">();</span>', text:'await light.spiral();', stage:'spiral2', dur:1800 },
-  { html:'<span class="kw">const</span> <span class="var">dust</span> <span class="pl">=</span> <span class="var">light</span><span class="pl">.</span><span class="fn">scatter</span><span class="pl">();</span>', text:'const dust = light.scatter();', stage:'scatter', dur:2200 },
-  { html:'<span class="kw">await</span> <span class="var">dust</span><span class="pl">.</span><span class="fn">gather</span><span class="pl">();</span>', text:'await dust.gather();', stage:'tree', dur:3400 },
-  { html:'', text:'' },
-  { html:'<span class="var">tree</span><span class="pl">.</span><span class="fn">formFrom</span><span class="pl">(</span><span class="var">dust</span><span class="pl">);</span>', text:'tree.formFrom(dust);', dur:900 },
-  { html:'', text:'' },
-  { html:'<span class="kw">await</span> <span class="var">dust</span><span class="pl">.</span><span class="fn">trace</span><span class="pl">(</span><span class="var">ribbon</span><span class="pl">);</span>', text:'await dust.trace(ribbon);', stage:'ribbon', dur:3200 },
-  { html:'<span class="var">tree</span><span class="pl">.</span><span class="var">tip</span> <span class="pl">=</span> <span class="fn">heart</span><span class="pl">(</span><span class="var">dust</span><span class="pl">);</span>', text:'tree.tip = heart(dust);', stage:'heart', dur:2200 },
-  { html:'<span class="fn">write</span><span class="pl">(</span><span class="str">"Merry Christmas"</span><span class="pl">);</span>', text:'write("Merry Christmas");', stage:'write', dur:2600 },
-];
-const codeBody = document.getElementById("codeBody");
-const wait = ms => new Promise(r => setTimeout(r, ms));
-let playing = false, runId = 0;
+  const pGift = seg(t,"gift"), pSpiral = seg(t,"spiral"), pScatter = seg(t,"scatter"),
+        pGather = seg(t,"gather"), pLight = seg(t,"light"), pRibbon = seg(t,"ribbon"),
+        pHeart = seg(t,"heart");
+  const rot = t > 15.5 ? (t-15.5)*.05 : (pGather > 0 ? pGather*.4 : 0);
 
-async function typeLine(line, idx, myRun){
-  const row = document.createElement("div"); row.className = "cline";
-  row.innerHTML = `<span class="ln">${idx+1}</span><span class="lc"></span>`;
-  codeBody.appendChild(row);
-  const lc = row.querySelector(".lc");
-  const plain = line.text;
-  for(let i=1;i<=plain.length;i++){
-    if(myRun !== runId) return;
-    lc.textContent = plain.slice(0,i);
-    await wait(plain[i-1] === " " ? 12 : 34);
-  }
-  lc.innerHTML = line.html + (idx === CODE.length-1 ? ' <span id="cursor"></span>' : '');
-}
-async function runShow(){
-  const myRun = ++runId; playing = true;
-  codeBody.innerHTML = "";
-  document.getElementById("blessing").style.opacity = 0;
-  document.getElementById("merry").style.transition = "none";
-  document.getElementById("merry").style.width = "0";
-  document.getElementById("toLine").classList.remove("show");
-  document.querySelectorAll(".bline").forEach(el => el.classList.remove("show"));
-  document.getElementById("controls").classList.remove("show");
-  ribbonLit = 0; curStage = "idle";
-  for(const p of parts){ p.x=0; p.y=-TREE_H/2-.12; p.z=0; p.sx=p.x; p.sy=p.y; p.sz=p.z; p.tx=p.x; p.ty=p.y; p.tz=p.z; }
-  for(let i=0;i<CODE.length;i++){
-    if(myRun !== runId) return;
-    const line = CODE[i];
-    await typeLine(line, i, myRun);
-    if(line.stage){
-      const st = line.stage === "spiral2" ? "spiral" : line.stage;
-      if(st !== "write"){ setStageTargets(st); curStage = st; stageStart = performance.now(); stageDur = line.dur || 2000;
-        if(st === "tree" && mode === "ascii") revealAscii(false); }
-      if(st === "ribbon"){
-        const t0 = performance.now();
-        (function lit(){ if(myRun !== runId) return;
-          ribbonLit = Math.min(1, (performance.now()-t0)/(line.dur||3200));
-          if(ribbonLit < 1) requestAnimationFrame(lit); })();
-      }
-      if(st === "write"){
-        const b = document.getElementById("blessing"); b.style.opacity = 1;
-        const m = document.getElementById("merry");
-        m.style.transition = "width 2.2s ease"; m.style.width = "100%";
-        await wait(1400); if(myRun !== runId) return;
-        document.getElementById("toLine").classList.add("show");
-        const lines = document.querySelectorAll(".bline");
-        for(const el of lines){ await wait(420); if(myRun !== runId) return; el.classList.add("show"); }
-      } else {
-        await wait(line.dur || 1200);
-      }
-    } else {
-      await wait(line.text === "" ? 160 : 380);
+  // spiral light ball + threads (1-3s)
+  if(pSpiral > 0 && pScatter < 1){
+    const fade = 1 - pScatter;
+    const headT = ease(pSpiral);
+    for(let i=0;i<130;i++){
+      const f = i/130; if(f > headT) break;
+      const v = 1-f, ang = f*Math.PI*2*3.2;
+      const r = coneR(v)*.98;
+      const x = CX + Math.cos(ang)*r, y = TOPY + (BASEY-TOPY)*v + Math.sin(ang)*r*.16;
+      const a = fade * (0.25 + .75*f);
+      ctx.fillStyle = `rgba(255,235,248,${a})`;
+      ctx.beginPath(); ctx.arc(x*DPR, y*DPR, (1.6+2.2*f)*DPR*(SW/1100), 0, 6.29); ctx.fill();
     }
+    const hv = 1-headT, hang = headT*Math.PI*2*3.2, hr = coneR(hv)*.98;
+    const hx = CX + Math.cos(hang)*hr, hy = TOPY + (BASEY-TOPY)*hv + Math.sin(hang)*hr*.16;
+    const g = ctx.createRadialGradient(hx*DPR,hy*DPR,1,hx*DPR,hy*DPR,26*DPR);
+    g.addColorStop(0,`rgba(255,255,255,${.95*fade})`); g.addColorStop(.4,`rgba(255,190,225,${.5*fade})`); g.addColorStop(1,"rgba(255,190,225,0)");
+    ctx.fillStyle = g; ctx.fillRect((hx-30)*DPR,(hy-30)*DPR,60*DPR,60*DPR);
   }
-  if(myRun !== runId) return;
-  curStage = "heart";
-  document.getElementById("controls").classList.add("show");
-  playing = false;
+
+  // main particles
+  if(pScatter > 0){
+    for(const p of parts){
+      let pos, alpha = 1, sizeMul = 1;
+      const d = discPos(p);
+      if(pGather <= 0){
+        const e = ease(Math.min(1, pScatter*1.4 - p.delay*.3));
+        const sx = CX + (d.x-CX)*.2, sy = SH*.5;
+        pos = { x: sx + (d.x-sx)*e, y: sy + (d.y-sy)*e };
+        alpha = .25 + .75*e;
+      } else {
+        const tp = treePos(p, rot);
+        const e = ease(Math.min(1, pGather*1.35 - p.delay*.35));
+        pos = { x: d.x + (tp.x-d.x)*e, y: d.y + (tp.y-d.y)*e };
+        alpha = .35 + .65*pLight;
+        sizeMul = .8 + .45*pLight;
+        if(pLight < 1 && pGather >= 1){ /* dim cone before light-up */ }
+      }
+      const tw = .7 + .3*Math.sin(now*.002*p.tws + p.tw);
+      ctx.globalAlpha = Math.max(0, Math.min(1, alpha)) * tw;
+      ctx.fillStyle = p.col;
+      ctx.beginPath(); ctx.arc(pos.x*DPR, pos.y*DPR, p.size*sizeMul*DPR*(SW/1150), 0, 6.29); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // ground glow (6.5s+)
+  if(pLight > 0){
+    for(const gpart of ground){
+      const x = CX + gpart.x * SW * .21, y = BASEY + SH*.012 + gpart.y * SH * .05;
+      const tw = .6 + .4*Math.sin(now*.002 + gpart.tw);
+      ctx.globalAlpha = pLight * tw * .9; ctx.fillStyle = gpart.col;
+      ctx.beginPath(); ctx.arc(x*DPR, y*DPR, gpart.size*DPR*(SW/1150), 0, 6.29); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    const g = ctx.createRadialGradient(CX*DPR,BASEY*DPR,2,CX*DPR,BASEY*DPR,SW*.2*DPR);
+    g.addColorStop(0,`rgba(255,190,220,${.20*pLight})`); g.addColorStop(1,"rgba(255,190,220,0)");
+    ctx.fillStyle = g; ctx.fillRect((CX-SW*.2)*DPR,(BASEY-SH*.06)*DPR,SW*.4*DPR,SH*.12*DPR);
+  }
+
+  // ribbon (9s+, bottom-up 4.5 turns)
+  if(pRibbon > 0){
+    for(const r of ribbon){
+      if(r.t > pRibbon) continue;
+      const v = 1 - r.t, ang = r.ang + rot, rad = coneR(v) * 1.02;
+      const x = CX + Math.cos(ang)*rad, y = TOPY + (BASEY-TOPY)*v + Math.sin(ang)*rad*.16;
+      const front = Math.sin(ang) > -.25;
+      const tw = .75 + .25*Math.sin(now*.003 + r.tw);
+      ctx.globalAlpha = (front ? .95 : .3) * tw;
+      ctx.fillStyle = "#ff9fd0";
+      ctx.shadowColor = "rgba(255,130,195,.9)"; ctx.shadowBlur = 7*DPR;
+      ctx.beginPath(); ctx.arc(x*DPR, y*DPR, r.size*DPR*(SW/1150), 0, 6.29); ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // heart (10.5s+)
+  if(pHeart > 0){
+    const hs = SH * .062, hy0 = TOPY - SH*.028;
+    for(const h of heart){
+      const e = ease(Math.min(1, pHeart*1.5 - h.from*.4));
+      const tx = CX + h.hx*hs, ty = hy0 + h.hy*hs;
+      const sx = CX + h.hx*hs*3.2, sy = hy0 + h.hy*hs*3.2 - SH*.04;
+      const x = sx + (tx-sx)*e, y = sy + (ty-sy)*e;
+      const tw = .75 + .25*Math.sin(now*.003 + h.tw);
+      ctx.globalAlpha = e * tw; ctx.fillStyle = h.col;
+      ctx.shadowColor = "rgba(255,120,185,.85)"; ctx.shadowBlur = 6*DPR;
+      ctx.beginPath(); ctx.arc(x*DPR, y*DPR, h.size*DPR*(SW/1150), 0, 6.29); ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  drawGift(giftX, giftY, SW/900, ease(pGift), pGift < 1 ? .8 : .35);
 }
 
-/* ---------- music: original clip if present, else gentle synth ---------- */
-const bgm = document.getElementById("bgm");
-let musicOn = true, synth = null, bgmOk = false;
-bgm.addEventListener("canplaythrough", () => bgmOk = true);
-bgm.addEventListener("error", () => bgmOk = false, true);
-function startMusic(){
-  if(!musicOn) return;
-  if(bgmOk){ bgm.play().catch(()=>{}); return; }
-  setTimeout(() => { if(bgmOk){ bgm.play().catch(()=>{}); } else startSynth(); }, 600);
+/* ---------- code typing ---------- */
+const CODE = [
+  { html:'<span class="cm">// Christmas Eve</span>', plain:"// Christmas Eve", pre:true },
+  { html:'<span class="kw">const</span> <span class="id">tree</span> <span class="pn">=</span> <span class="kw">new</span> <span class="id">Pine</span><span class="pn">();</span>', plain:"const tree = new Pine();", pre:true },
+  { html:"", plain:"", pre:true },
+  { html:'<span class="kw">const</span> <span class="id">light</span> <span class="pn">=</span> <span class="id">gift</span><span class="pn">.</span><span class="mt">open</span><span class="pn">();</span>', plain:"const light = gift.open();", at:0, dur:.95 },
+  { html:'<span class="kw">await</span> <span class="id">light</span><span class="pn">.</span><span class="mt">spiral</span><span class="pn">();</span>', plain:"await light.spiral();", at:1, dur:1.15 },
+  { html:'<span class="kw">const</span> <span class="id">dust</span> <span class="pn">=</span> <span class="id">light</span><span class="pn">.</span><span class="mt">scatter</span><span class="pn">();</span>', plain:"const dust = light.scatter();", at:3, dur:1.15 },
+  { html:'<span class="kw">await</span> <span class="id">dust</span><span class="pn">.</span><span class="mt">gather</span><span class="pn">();</span>', plain:"await dust.gather();", at:4.5, dur:1.15 },
+  { html:"", plain:"", at:5.7 },
+  { html:'<span class="id">tree</span><span class="pn">.</span><span class="mt">formFrom</span><span class="pn">(</span><span class="id">dust</span><span class="pn">);</span>', plain:"tree.formFrom(dust);", at:6.5, dur:1.15 },
+  { html:"", plain:"", at:7.7 },
+  { html:'<span class="kw">await</span> <span class="id">dust</span><span class="pn">.</span><span class="mt">trace</span><span class="pn">(</span><span class="id">ribbon</span><span class="pn">);</span>', plain:"await dust.trace(ribbon);", at:9, dur:1.15 },
+  { html:'<span class="id">tree</span><span class="pn">.</span><span class="id">tip</span> <span class="pn">=</span> <span class="id">heart</span><span class="pn">(</span><span class="id">dust</span><span class="pn">);</span>', plain:"tree.tip = heart(dust);", at:10.5, dur:1.1 },
+  { html:'<span class="mt">write</span><span class="pn">(</span><span class="st">"Merry Christmas"</span><span class="pn">);</span>', plain:'write("Merry Christmas");', at:11.5, dur:1.1 },
+];
+const codeEl = document.getElementById("code");
+const lineEls = CODE.map((ln, i) => {
+  const d = document.createElement("div"); d.className = "cl";
+  d.innerHTML = `<span class="no">${i+1}</span><span class="tx"></span>`;
+  codeEl.appendChild(d);
+  return { root:d, tx:d.querySelector(".tx") };
+});
+function renderCode(t){
+  let curIdx = -1;
+  CODE.forEach((ln, i) => {
+    const el = lineEls[i];
+    if(ln.pre){ el.tx.innerHTML = ln.html || "&nbsp;"; return; }
+    if(t < ln.at){ el.tx.innerHTML = "&nbsp;"; return; }
+    curIdx = i;
+    const p = ln.dur ? Math.min(1, (t-ln.at)/ln.dur) : 1;
+    const n = Math.floor(p * ln.plain.length);
+    if(p >= 1){ el.tx.innerHTML = ln.html; }
+    else {
+      // partial: show plain typed prefix in neutral color, cursor after
+      el.tx.innerHTML = ln.plain.slice(0, n).replace(/</g,"&lt;") + '<span id="cursor"></span>';
+    }
+  });
+  lineEls.forEach((el, i) => el.root.classList.toggle("cur", i === curIdx && t < 13));
+  if(t >= 13){ CODE.forEach((ln,i)=>{ lineEls[i].tx.innerHTML = ln.html || "&nbsp;"; }); lineEls.forEach(el=>el.root.classList.remove("cur")); }
+}
+
+/* ---------- text ---------- */
+const DEFAULT_BLESS = ["圣诞快乐！","但愿这个冬天，爱与好运同在，","在无法预料的未来里，","我们平安就好。","祝眉目舒展，顺问冬安。"];
+const toName = qs.get("to") || "亲爱的你";
+const blessLines = qs.get("msg") ? qs.get("msg").split("|").slice(0,6) : DEFAULT_BLESS;
+const merryEl = document.getElementById("merry");
+"Merry Christmas".split("").forEach(ch => { const s = document.createElement("span"); s.textContent = ch; merryEl.appendChild(s); });
+const blessEl = document.getElementById("bless");
+const allBless = ["TO:" + toName, ...blessLines];
+const blessLineEls = allBless.map(line => {
+  const d = document.createElement("div"); d.className = "bl"; blessEl.appendChild(d);
+  return { el:d, chars: line.split("").map(ch => { const s = document.createElement("span"); s.textContent = ch; s.style.opacity = 0; d.appendChild(s); return s; }) };
+});
+function renderText(t){
+  const mp = seg(t, "merry");
+  const mChars = merryEl.children;
+  for(let i=0;i<mChars.length;i++) mChars[i].style.opacity = mp * mChars.length > i ? 1 : 0;
+  const bp = seg(t, "bless");
+  const total = blessLineEls.reduce((s,l)=>s+l.chars.length,0);
+  let shown = Math.floor(bp * total);
+  for(const l of blessLineEls) for(const c of l.chars){ c.style.opacity = shown > 0 ? 1 : 0; shown--; }
+}
+
+/* ---------- music: original file first, harp-pluck synth fallback ---------- */
+let musicOn = true, audioCtx = null, musicTimer = null, fileAudio = null, usingFile = false;
+function pluck(ctxA, freq, time, gain){
+  const dur = 2.6, len = Math.floor(ctxA.sampleRate * dur);
+  const buf = ctxA.createBuffer(1, len, ctxA.sampleRate);
+  const d = buf.getChannelData(0);
+  const N = Math.round(ctxA.sampleRate / freq);
+  for(let i=0;i<N;i++) d[i] = Math.random()*2-1;
+  for(let i=N;i<len;i++) d[i] = (d[i-N] + d[i-N+1]) * .5 * .996;
+  const src = ctxA.createBufferSource(); src.buffer = buf;
+  const g = ctxA.createGain(); g.gain.value = gain;
+  const f = ctxA.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 3200;
+  src.connect(f); f.connect(g); g.connect(ctxA.destination);
+  src.start(time);
 }
 function startSynth(){
-  if(synth || !musicOn) return;
-  const AC = window.AudioContext || window.webkitAudioContext; if(!AC) return;
-  const ac = new AC(); synth = ac;
-  const master = ac.createGain(); master.gain.value = .16; master.connect(ac.destination);
-  const notes = [523.25, 587.33, 659.25, 783.99, 659.25, 587.33, 523.25, 440, 523.25, 659.25, 587.33, 523.25, 493.88, 440, 392, 440];
-  const bass  = [261.63, 220, 174.61, 196];
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  const scale = [523.25, 587.33, 659.25, 783.99, 880, 1046.5];
+  const bass = [130.81, 174.61, 196, 146.83];
+  const mel = [4,3,2,3, 4,5,4,3, 2,1,2,3, 2,0,1,2, 4,3,2,3, 5,4,3,2, 1,2,3,2, 1,0,-1,-1];
   let step = 0;
-  function tone(f, t, dur, vol, type){
-    const o = ac.createOscillator(), g = ac.createGain();
-    o.type = type || "sine"; o.frequency.value = f;
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t+.04);
-    g.gain.exponentialRampToValueAtTime(.0001, t+dur);
-    o.connect(g); g.connect(master); o.start(t); o.stop(t+dur+.1);
-  }
-  (function play(){
-    if(!synth) return;
-    const t = ac.currentTime + .05;
-    tone(notes[step % notes.length], t, 1.6, .5);
-    tone(notes[step % notes.length]*2, t, .8, .08);
-    if(step % 4 === 0) tone(bass[(step/4|0) % bass.length], t, 3.4, .3, "triangle");
+  const tick = () => {
+    if(!musicOn) return;
+    const now = audioCtx.currentTime + .05;
+    const m = mel[step % mel.length];
+    if(m >= 0) pluck(audioCtx, scale[m], now, .16);
+    if(step % 8 === 0) pluck(audioCtx, bass[(step/8|0) % 4], now, .12);
+    if(step % 2 === 0 && Math.random() < .5) pluck(audioCtx, scale[Math.floor(rnd(0,4))]/2, now + .02, .05);
     step++;
-    synth._timer = setTimeout(play, 830);
-  })();
+    musicTimer = setTimeout(tick, 460);
+  };
+  tick();
+}
+function startMusic(){
+  if(!musicOn) return;
+  fileAudio = new Audio("music.mp3"); fileAudio.loop = true; fileAudio.volume = .9;
+  fileAudio.play().then(() => { usingFile = true; }).catch(() => { if(musicOn) startSynth(); });
 }
 function stopMusic(){
-  bgm.pause();
-  if(synth){ clearTimeout(synth._timer); synth.close(); synth = null; }
+  if(fileAudio){ fileAudio.pause(); fileAudio = null; }
+  clearTimeout(musicTimer);
+  if(audioCtx){ audioCtx.close(); audioCtx = null; }
 }
 
-/* ---------- ascii character tree mode ---------- */
+/* ---------- ascii mode ---------- */
 const asciiEl = document.getElementById("asciiTree");
 let mode = qs.get("mode") === "ascii" ? "ascii" : "particle";
 let asciiCells = [], asciiTimer = null, asciiBuilt = false;
-const AROWS = 24, ACOLS = 43, AC = (ACOLS-1)/2;
+const AROWS = 26, ACOLS = 45, AC = (ACOLS-1)/2;
 function buildAscii(){
   asciiEl.innerHTML = ""; asciiCells = [];
-  const fs = Math.max(9, Math.min(16, innerWidth / 47));
-  asciiEl.style.fontSize = fs + "px";
-  const heartRows = ["  ♥ ♥  ", " ♥♥♥♥♥ ", "  ♥♥♥  ", "   ♥   "];
-  heartRows.forEach(hr => {
+  asciiEl.style.fontSize = Math.max(8, SH / 34) + "px";
+  ["  ♥ ♥  "," ♥♥♥♥♥ ","  ♥♥♥  ","   ♥   "].forEach(hr => {
     const d = document.createElement("div");
     [...hr].forEach(ch => { const s = document.createElement("span"); s.textContent = ch; if(ch === "♥") s.className = "heart"; d.appendChild(s); });
     asciiEl.appendChild(d);
@@ -376,15 +446,12 @@ function buildAscii(){
   const chars = [".","*","*","+","✦","o","*"];
   for(let i=0;i<AROWS;i++){
     const d = document.createElement("div"); d.className = "arow"; d.style.visibility = "hidden";
-    const band = Math.floor(i/4);
-    const half = 1.2 + i*0.82 - (i%4===3 ? 0.7 : 0);
-    const ribX = AC + Math.sin(i*0.85) * half * 0.82;
+    const half = 1.2 + i*.8 - (i%4===3 ? .7 : 0);
+    const ribX = AC + Math.sin(i*.85) * half * .82;
     for(let j=0;j<ACOLS;j++){
       const s = document.createElement("span");
-      const dist = Math.abs(j-AC);
-      if(dist <= half){
-        const isRib = Math.abs(j - ribX) < 1.3;
-        const isLight = Math.random() < .13;
+      if(Math.abs(j-AC) <= half){
+        const isRib = Math.abs(j-ribX) < 1.3, isLight = Math.random() < .13;
         s.textContent = isRib ? "✦" : chars[Math.floor(Math.random()*chars.length)];
         s.className = isRib ? "p" : (isLight ? ["p","y","r","w"][Math.floor(Math.random()*4)] : "g");
         asciiCells.push({ el:s, row:i, rib:isRib, light:isLight });
@@ -402,9 +469,7 @@ function buildAscii(){
 }
 function revealAscii(instant){
   if(!asciiBuilt) buildAscii();
-  const rows = asciiEl.querySelectorAll(".arow");
-  rows.forEach((r, idx) => { r.style.visibility = instant ? "visible" : "hidden";
-    if(!instant) setTimeout(() => r.style.visibility = "visible", 120 + idx*130); });
+  asciiEl.querySelectorAll(".arow").forEach((r, idx) => { r.style.visibility = instant ? "visible" : "hidden"; if(!instant) setTimeout(() => r.style.visibility = "visible", 100 + idx*120); });
   clearInterval(asciiTimer);
   const t0 = performance.now();
   asciiTimer = setInterval(() => {
@@ -412,53 +477,73 @@ function revealAscii(instant){
     for(let n=0;n<26;n++){
       const c = asciiCells[Math.floor(Math.random()*asciiCells.length)]; if(!c) continue;
       if(c.rib){ const lit = c.row/AROWS <= sweep; c.el.className = lit ? "r" : "p"; c.el.textContent = lit ? "✦" : "*"; }
-      else if(c.light){ c.el.textContent = ["✦","*","o","+"][Math.floor(Math.random()*4)]; }
-      else if(Math.random() < .3){ c.el.textContent = [".","*","+"][Math.floor(Math.random()*3)]; }
+      else if(c.light) c.el.textContent = ["✦","*","o","+"][Math.floor(Math.random()*4)];
+      else if(Math.random() < .3) c.el.textContent = [".","*","+"][Math.floor(Math.random()*3)];
     }
   }, 170);
 }
 function applyMode(){
   const isA = mode === "ascii";
-  document.getElementById("scene").style.display = isA ? "none" : "";
+  scene.style.display = isA ? "none" : "";
   asciiEl.classList.toggle("on", isA);
   document.getElementById("modeBtn").textContent = isA ? "粒子树" : "字符树";
-  if(isA){ if(playing || document.getElementById("controls").classList.contains("show")) revealAscii(!playing); }
-  else clearInterval(asciiTimer);
+  if(isA){ if(playing || finished) revealAscii(finished); } else clearInterval(asciiTimer);
 }
 document.getElementById("modeBtn").addEventListener("click", () => { mode = mode === "ascii" ? "particle" : "ascii"; applyMode(); });
-addEventListener("resize", () => { if(mode === "ascii"){ asciiBuilt = false; revealAscii(true); } });
 
-/* ---------- interactions ---------- */
-const giftWrap = document.getElementById("giftWrap");
-giftWrap.addEventListener("click", () => {
-  giftWrap.style.opacity = 0; giftWrap.style.pointerEvents = "none";
-  setTimeout(() => giftWrap.style.display = "none", 700);
+/* ---------- flow ---------- */
+const prompt = document.getElementById("giftPrompt");
+const controls = document.getElementById("controls");
+function startShow(){
+  if(playing) return;
+  playing = true; finished = false;
+  playStart = performance.now();
+  prompt.style.display = "none";
+  controls.classList.remove("show");
   startMusic();
-  runShow();
-});
-document.getElementById("replayBtn").addEventListener("click", () => runShow());
-document.getElementById("musicBtn").addEventListener("click", e => {
+  if(mode === "ascii") setTimeout(() => revealAscii(false), 4500);
+  setTimeout(() => { finished = true; controls.classList.add("show"); }, 15800);
+}
+prompt.addEventListener("click", startShow);
+stage.addEventListener("click", e => { if(!playing && e.target === scene) startShow(); });
+document.getElementById("replayBtn").addEventListener("click", () => { playing = false; stopMusic(); setTimeout(startShow, 60); });
+document.getElementById("musicBtn").addEventListener("click", function(){
   musicOn = !musicOn;
-  e.target.textContent = musicOn ? "音乐：开" : "音乐：关";
+  this.textContent = musicOn ? "音乐：开" : "音乐：关";
   if(musicOn) startMusic(); else stopMusic();
 });
-const shareBox = document.getElementById("shareBox");
+
+/* ---------- share ---------- */
+const shareBox = document.getElementById("shareBox"), toast = document.getElementById("toast");
 document.getElementById("shareBtn").addEventListener("click", () => {
-  document.getElementById("toInput").value = toName === "亲爱的你" ? "" : toName;
-  document.getElementById("msgInput").value = msgLines.join("\n");
+  document.getElementById("shareTo").value = toName;
+  document.getElementById("shareMsg").value = blessLines.join("\n");
   shareBox.classList.add("open");
 });
-document.getElementById("cancelShare").addEventListener("click", () => shareBox.classList.remove("open"));
-function toast(msg){ const t = document.getElementById("toast"); t.textContent = msg; t.classList.add("show"); setTimeout(()=>t.classList.remove("show"), 2200); }
-document.getElementById("copyLink").addEventListener("click", async () => {
-  const to = document.getElementById("toInput").value.trim() || "亲爱的你";
-  const msg = document.getElementById("msgInput").value.split("\n").map(s=>s.trim()).filter(Boolean).slice(0,6);
+document.getElementById("shareCancel").addEventListener("click", () => shareBox.classList.remove("open"));
+document.getElementById("shareCopy").addEventListener("click", async () => {
+  const to = document.getElementById("shareTo").value.trim() || "亲爱的你";
+  const msg = document.getElementById("shareMsg").value.split("\n").map(s=>s.trim()).filter(Boolean).slice(0,6);
   const url = location.origin + location.pathname + "?to=" + encodeURIComponent(to) + "&msg=" + encodeURIComponent(msg.join("|")) + (mode === "ascii" ? "&mode=ascii" : "");
-  try { await navigator.clipboard.writeText(url); toast("祝福链接已复制，发给朋友吧"); }
-  catch(e){ prompt("复制这个链接发给朋友：", url); }
+  try { await navigator.clipboard.writeText(url); }
+  catch(e){ const ta = document.createElement("textarea"); ta.value = url; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); }
   shareBox.classList.remove("open");
+  toast.textContent = "专属链接已复制，发给朋友吧";
+  toast.classList.add("show"); setTimeout(() => toast.classList.remove("show"), 2600);
 });
+
+function loop(now){
+  drawSky(now);
+  drawScene(now);
+  const t = playing ? (now - playStart)/1000 : -1;
+  if(t >= 0){ renderCode(t); renderText(t); }
+  requestAnimationFrame(loop);
+}
+addEventListener("resize", () => { fitStage(); if(mode === "ascii"){ asciiBuilt = false; revealAscii(true); } });
+fitStage();
 applyMode();
+requestAnimationFrame(loop);
+if(qs.get("t")){ const tt = parseFloat(qs.get("t")); playing = true; playStart = performance.now() - tt*1000; prompt.style.display = "none"; if(tt > 15.5){ finished = true; controls.classList.add("show"); } }
 </script>
 </body>
 </html>
