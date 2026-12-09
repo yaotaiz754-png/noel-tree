@@ -919,7 +919,6 @@ function stopMusic(){
 
 /* ---------- landscape ---------- */
 async function goLandscape(){
-  if(forceRot){ forceRot = false; fitStage(); return; }
   let native = false;
   try {
     if(document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
@@ -927,8 +926,7 @@ async function goLandscape(){
   } catch(e){}
   setTimeout(() => {
     if(innerWidth < innerHeight){
-      forceRot = true; fitStage();
-      toast.textContent = "已旋转画面，再点一次横屏可还原";
+      toast.textContent = "把手机横过来，就是满屏横屏了";
       toast.classList.add("show"); setTimeout(() => toast.classList.remove("show"), 2600);
     }
   }, 500);
