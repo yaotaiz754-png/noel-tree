@@ -128,7 +128,7 @@ function rnd(a,b){ return a + Math.random()*(b-a); }
 /* ---------- sky: stars + snow ---------- */
 let stars = [], snow = [];
 function buildSky(){
-  stars = Array.from({length:170}, () => ({ x:Math.random(), y:Math.random(), r:rnd(.5,1.5), p:rnd(0,6.28), s:rnd(.4,1.4) }));
+  stars = Array.from({length:650}, () => ({ x:Math.random(), y:Math.random(), r:rnd(.5,1.5), p:rnd(0,6.28), s:rnd(.4,1.4) }));
   snow = Array.from({length:130}, () => ({ x:Math.random(), y:Math.random(), r:rnd(1,2.6), v:rnd(.012,.04), sway:rnd(0,6.28), a:rnd(.35,.95) }));
 }
 function drawSky(t){
@@ -187,7 +187,8 @@ function helixPos(f){ // f: 0 bottom .. 1 top, 2.5 turns
 function treePos(p, rot){
   const v = p.v, ang = p.ang + rot, r = coneR(v) * p.rad;
   const x = CX + Math.cos(ang) * r;
-  const y = TOPY + (BASEY - TOPY) * v + Math.sin(ang) * r * .16;
+  const droop = Math.pow(.5 + .5*Math.sin(v * Math.PI * 7 - 1.2), 2) * SH * .014 * p.rad * bandMix;
+  const y = TOPY + (BASEY - TOPY) * v + Math.sin(ang) * r * .16 + droop;
   return { x, y, depth: Math.sin(ang) };
 }
 
@@ -368,7 +369,7 @@ function glSelfTest(){
   if(sum < 100) disableGL();
 }
 
-const NP = GL_OK ? 45000 : 3300;
+const NP = GL_OK ? 80000 : 3300;
 const parts = [];
 const COLORS = ["#ffd6e8","#ffb6d4","#ff8fb8","#ff7eb0","#fff0f6","#ffc2d9","#f9a8c9"];
 function pickColor(){ const r = Math.random(); return r < .55 ? COLORS[Math.floor(rnd(0,3))] : (r < .85 ? COLORS[Math.floor(rnd(3,5))] : (r < .93 ? COLORS[5] : COLORS[6])); }
@@ -394,7 +395,7 @@ for(let i=0;i<900;i++){
 }
 const heart = [];
 for(let i=0;i<650;i++){
-  const a = rnd(0, Math.PI*2), rr = Math.pow(Math.random(), .5);
+  const a = rnd(0, Math.PI*2), rr = .8 + .2*Math.random();
   const hx = 16*Math.pow(Math.sin(a),3), hy = 13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a);
   heart.push({ hx: hx/17*rr, hy: -hy/17*rr, col: Math.random()<.7 ? "#ff8fb8" : "#ffb6d4", size: rnd(.7,1.4), tw: rnd(0,6.28), from: rnd(0,1) });
 }
@@ -691,7 +692,7 @@ function drawSceneGL(now){
         const lit = smooth((y - yFront)/(SH*.06) + .5);
         const base = (.2 + .8*lit) * tw * dAlpha;
         if(lit < 1) pushP(x, y, p.size*dSize, base*(1-lit), "#a83a78");
-        pushP(x, y, p.size*dSize*1.5*(0.85+.4*lit)*(.72+.28*p.v), Math.min(1, base*lit*1.3*(.36+.64*p.v)*(.78+.22*Math.sin(p.v*Math.PI*7))*(.62+.38*Math.abs(Math.cos(p.ang+rot)))), p.col);
+        pushP(x, y, p.size*dSize*1.35*(0.85+.4*lit)*(.72+.28*p.v), Math.min(1, base*lit*1.3*(.36+.64*p.v)*(.78+.22*Math.sin(p.v*Math.PI*7))*(.62+.38*Math.abs(Math.cos(p.ang+rot)))), p.col);
       }
     }
   }
@@ -726,8 +727,8 @@ function drawSceneGL(now){
       const front = Math.sin(ang) > -.25;
       const tw = .75 + .25*Math.sin(now*.003 + r.tw);
       pushP(x, y, r.size*1.6, (front ? .16 : .05)*tw, "#ff8fb8");
-      pushP(x, y, r.size*.65, (front ? .45 : .12)*tw, "#ff9ec4");
-      pushP(x, y, r.size*.4, (front ? .65 : .16)*tw, "#ffd6e8");
+      pushP(x, y, r.size*.45, (front ? .4 : .1)*tw, "#ff9ec4");
+      pushP(x, y, r.size*.3, (front ? .55 : .12)*tw, "#ffd6e8");
     }
   }
 
@@ -761,6 +762,12 @@ function drawSceneGL(now){
     }
     pushP(CX, BASEY + SH*.015, BASEW*.62, .10*pLight, "#ff9ec4");
     pushP(CX, BASEY + SH*.01, BASEW*.34, .12*pLight, "#ffd6e8");
+    for(let i=0;i<900;i++){
+      const gx = CX + (((i*7919)%1000)/1000 - .5) * SW * .92;
+      const gy = BASEY + SH*.008 + Math.pow(((i*104729)%1000)/1000, 1.6) * SH * .09;
+      const tw = .3 + .7*Math.abs(Math.sin(now*.003 + i*2.3));
+      pushP(gx, gy, .8 + (i%3)*.4, .22*tw*pLight, i%4 ? "#ffd6e8" : "#ff9ec4");
+    }
     for(let i=0;i<130;i++){
       const v = ((i*37)%100)/100, a = i*2.399 + rot;
       const r = coneR(v)*.92;
