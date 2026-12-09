@@ -205,9 +205,9 @@ function glInit(){
     void main(){ vec2 d = gl_PointCoord - 0.5; float r2 = dot(d,d);
       float core = 1.0 - smoothstep(0.0, 0.25, r2);
       float glow = exp(-r2 * 14.0);
-      float a = (core * 0.55 + glow * 0.30) * vA;
+      float a = (core * 0.38 + glow * 0.20) * vA;
       if(a < 0.003) discard;
-      gl_FragColor = vec4(vCol * (0.55 + core * 0.6), a); }`;
+      gl_FragColor = vec4(vCol * (0.42 + core * 0.45), a); }`;
   const fvs = `attribute vec2 aXY; varying vec2 vUv; void main(){ vUv = aXY * 0.5 + 0.5; gl_Position = vec4(aXY, 0.0, 1.0); }`;
   const ffs = `precision mediump float; varying vec2 vUv; uniform sampler2D uTex; uniform float uFade;
     void main(){ vec4 c = texture2D(uTex, vUv); gl_FragColor = vec4(c.rgb * uFade, c.a * uFade); }`;
@@ -256,7 +256,7 @@ function pushP(x, y, size, alpha, colHex){
   if(glCount >= GL_MAX || alpha <= 0.004) return;
   const i = glCount * 4, j = glCount * 3;
   glPos[i] = x * DPR; glPos[i+1] = y * DPR;
-  glPos[i+2] = size * DPR * (SW/1150) * 2.7;
+  glPos[i+2] = size * DPR * (SW/1150) * 1.9;
   glPos[i+3] = Math.min(1, alpha);
   const c = RGB[colHex] || RGB["#ffffff"];
   glCol[j] = c[0]; glCol[j+1] = c[1]; glCol[j+2] = c[2];
@@ -776,7 +776,7 @@ function drawSceneGL(now){
   rotOffset += rotVel; rotVel *= .94;
   if(heartPulse > 0) heartPulse = Math.max(0, heartPulse - .02);
 
-  const fade = (t > 15.5) ? .68 : .52;
+  const fade = (t > 15.5) ? .55 : .42;
   glRender(fade);
 
   // gift on 2D overlay
