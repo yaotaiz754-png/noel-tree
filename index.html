@@ -215,10 +215,10 @@ function glInit(){
       float glow = exp(-r2 * 14.0);
       float a = (core * 0.38 + glow * 0.20) * vA;
       if(a < 0.003) discard;
-      float lum = dot(vCol, vec3(0.299, 0.587, 0.114)); vec3 sat = clamp(mix(vec3(lum), vCol, 2.6), 0.0, 1.0); gl_FragColor = vec4(sat * vec3(1.0, 0.38, 0.55) * (0.44 + core * 0.40), a); }`;
+      float lum = dot(vCol, vec3(0.299, 0.587, 0.114)); vec3 sat = clamp(mix(vec3(lum), vCol, 1.25), 0.0, 1.0); gl_FragColor = vec4(sat * vec3(1.0, 0.84, 0.92) * (0.42 + core * 0.40), a); }`;
   const fvs = `attribute vec2 aXY; varying vec2 vUv; void main(){ vUv = aXY * 0.5 + 0.5; gl_Position = vec4(aXY, 0.0, 1.0); }`;
   const ffs = `precision mediump float; varying vec2 vUv; uniform sampler2D uTex; uniform float uFade; uniform float uTone;
-    void main(){ vec4 c = texture2D(uTex, vUv); vec3 col = c.rgb * uFade; if(uTone > 0.5){ col = vec3(1.0) - exp(-col * 1.35); float lum = dot(col, vec3(0.299, 0.587, 0.114)); col = clamp(mix(vec3(lum), col, 2.3), 0.0, 1.0) * vec3(1.0, 0.40, 0.58); } gl_FragColor = vec4(col, c.a * uFade); }`;
+    void main(){ vec4 c = texture2D(uTex, vUv); vec3 col = c.rgb * uFade; if(uTone > 0.5){ col = vec3(1.0) - exp(-col * 1.35); float lum = dot(col, vec3(0.299, 0.587, 0.114)); col = clamp(mix(vec3(lum), col, 1.2), 0.0, 1.0) * vec3(1.0, 0.86, 0.93); } gl_FragColor = vec4(col, c.a * uFade); }`;
   function prog(v, f){
     function sh(type, src){ const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; }
     const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, v)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, f));
@@ -368,12 +368,12 @@ function glSelfTest(){
   if(sum < 100) disableGL();
 }
 
-const NP = GL_OK ? 15000 : 3300;
+const NP = GL_OK ? 45000 : 3300;
 const parts = [];
-const COLORS = ["#e6007e","#f72585","#d6336c","#ff2e88","#c9184a","#ff8c42","#a4133c"];
+const COLORS = ["#ffd6e8","#ffb6d4","#ff8fb8","#ff7eb0","#fff0f6","#ffc2d9","#f9a8c9"];
 function pickColor(){ const r = Math.random(); return r < .55 ? COLORS[Math.floor(rnd(0,3))] : (r < .85 ? COLORS[Math.floor(rnd(3,5))] : (r < .93 ? COLORS[5] : COLORS[6])); }
 const sprites = {};
-function makeSprite(col){ const c = document.createElement("canvas"); c.width = c.height = 48; const g = c.getContext("2d"); const gr = g.createRadialGradient(24,24,0,24,24,24); gr.addColorStop(0,"#ff8fb8"); gr.addColorStop(.28,col); gr.addColorStop(1,"rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(0,0,48,48); return c; }
+function makeSprite(col){ const c = document.createElement("canvas"); c.width = c.height = 48; const g = c.getContext("2d"); const gr = g.createRadialGradient(24,24,0,24,24,24); gr.addColorStop(0,"#ffffff"); gr.addColorStop(.28,col); gr.addColorStop(1,"rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(0,0,48,48); return c; }
 COLORS.forEach(c => sprites[c] = makeSprite(c)); sprites["#ff9fd0"] = makeSprite("#ff9fd0"); sprites["#ff8fc7"] = makeSprite("#ff8fc7"); sprites["#c14b8f"] = makeSprite("#c14b8f"); sprites["#a83a78"] = makeSprite("#a83a78"); sprites["#ffffff"] = makeSprite("#ffffff"); sprites["#ff9ec4"] = makeSprite("#ff9ec4"); sprites["#ffb7d9"] = makeSprite("#ffb7d9"); sprites["#ffd98a"] = makeSprite("#ffd98a");
 function drawSprite(col, x, y, size){ const s = sprites[col] || sprites["#ffffff"]; const d = size * DPR * (SW/1150) * 3.1; ctx.drawImage(s, x*DPR - d/2, y*DPR - d/2, d, d); }
 function smooth(x){ x = Math.max(0, Math.min(1, x)); return x*x*(3-2*x); }
@@ -382,7 +382,7 @@ for(let i=0;i<NP;i++){
   let v = Math.pow(Math.random(), .8);
   if(Math.random() < .45){ const band = Math.floor(rnd(0,7)); v = (band + rnd(.72,1)) / 7; }
   parts.push({
-    v, ang: rnd(0, Math.PI*2), rad: .8 + .2*Math.pow(Math.random(), .6), col: pickColor(),
+    v, ang: rnd(0, Math.PI*2), rad: Math.random() < .5 ? .8 + .2*Math.pow(Math.random(), .6) : .25 + .75*Math.random(), col: pickColor(),
     size: rnd(.7, 1.9), tw: rnd(0, 6.28), tws: rnd(.6, 2),
     discX: 0, discY: 0, delay: Math.random()
   });
@@ -396,7 +396,7 @@ const heart = [];
 for(let i=0;i<650;i++){
   const a = rnd(0, Math.PI*2), rr = Math.pow(Math.random(), .5);
   const hx = 16*Math.pow(Math.sin(a),3), hy = 13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a);
-  heart.push({ hx: hx/17*rr, hy: -hy/17*rr, col: Math.random()<.7 ? "#f72585" : "#ff5f9e", size: rnd(1,2.2), tw: rnd(0,6.28), from: rnd(0,1) });
+  heart.push({ hx: hx/17*rr, hy: -hy/17*rr, col: Math.random()<.7 ? "#ff8fb8" : "#ffb6d4", size: rnd(.7,1.4), tw: rnd(0,6.28), from: rnd(0,1) });
 }
 const strands = [];
 for(let i=0;i<240;i++){
@@ -691,7 +691,7 @@ function drawSceneGL(now){
         const lit = smooth((y - yFront)/(SH*.06) + .5);
         const base = (.2 + .8*lit) * tw * dAlpha;
         if(lit < 1) pushP(x, y, p.size*dSize, base*(1-lit), "#a83a78");
-        pushP(x, y, p.size*dSize*(0.85+.4*lit)*(.72+.28*p.v), base*lit*(.36+.64*p.v)*(.78+.22*Math.sin(p.v*Math.PI*7))*(.62+.38*Math.abs(Math.cos(p.ang+rot))), p.col);
+        pushP(x, y, p.size*dSize*1.18*(0.85+.4*lit)*(.72+.28*p.v), Math.min(1, base*lit*1.3*(.36+.64*p.v)*(.78+.22*Math.sin(p.v*Math.PI*7))*(.62+.38*Math.abs(Math.cos(p.ang+rot)))), p.col);
       }
     }
   }
@@ -725,9 +725,9 @@ function drawSceneGL(now){
       const x = CX + Math.cos(ang)*rad, y = TOPY + (BASEY-TOPY)*v + Math.sin(ang)*rad*.16;
       const front = Math.sin(ang) > -.25;
       const tw = .75 + .25*Math.sin(now*.003 + r.tw);
-      pushP(x, y, r.size*2.8, (front ? .26 : .08)*tw, "#f72585");
-      pushP(x, y, r.size*1.1, (front ? .62 : .2)*tw, "#ff2e88");
-      pushP(x, y, r.size*.55, (front ? .7 : .2)*tw, "#ff5f9e");
+      pushP(x, y, r.size*1.9, (front ? .2 : .06)*tw, "#ff8fb8");
+      pushP(x, y, r.size*.8, (front ? .55 : .16)*tw, "#ff9ec4");
+      pushP(x, y, r.size*.4, (front ? .65 : .16)*tw, "#ffd6e8");
     }
   }
 
@@ -746,9 +746,9 @@ function drawSceneGL(now){
         const u = k/7, w = 1-u;
         const x = w*w*CX + 2*w*u*mx + u*u*x1;
         const y = w*w*y0 + 2*w*u*my + u*u*y1;
-        pushP(x, y, .8, .09*lit*u, "#ff9fd0");
+        pushP(x, y, .8, .03*lit*u, "#ff9fd0");
       }
-      pushP(x1, y1, 1.1, .32*lit, "#ff9ec4");
+      pushP(x1, y1, 1.1, .14*lit, "#ff9ec4");
     }
   }
 
