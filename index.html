@@ -175,9 +175,9 @@ function profR(v){
 }
 function coneR(v){
   const fine = Math.sin(v * Math.PI * 27) * .02;
-  const coarse = Math.sin(v * Math.PI * 7) * .10;
-  const band = fine * (1-bandMix) + coarse * bandMix;
-  return (BASEW/2) * profR(v) * (1 + band * v);
+  const scallop = Math.pow(.5 + .5*Math.sin(v * Math.PI * 7 - 1.2), 1.6) * .16 - .05;
+  const band = fine * (1-bandMix) + scallop * bandMix;
+  return (BASEW/2) * profR(v) * (1 + band * (.3 + .7*v));
 }
 function helixPos(f){ // f: 0 bottom .. 1 top, 2.5 turns
   const v = 1-f, ang = f * Math.PI * 5 + Math.PI * .5;
@@ -691,7 +691,7 @@ function drawSceneGL(now){
         const lit = smooth((y - yFront)/(SH*.06) + .5);
         const base = (.2 + .8*lit) * tw * dAlpha;
         if(lit < 1) pushP(x, y, p.size*dSize, base*(1-lit), "#a83a78");
-        pushP(x, y, p.size*dSize*1.18*(0.85+.4*lit)*(.72+.28*p.v), Math.min(1, base*lit*1.3*(.36+.64*p.v)*(.78+.22*Math.sin(p.v*Math.PI*7))*(.62+.38*Math.abs(Math.cos(p.ang+rot)))), p.col);
+        pushP(x, y, p.size*dSize*1.5*(0.85+.4*lit)*(.72+.28*p.v), Math.min(1, base*lit*1.3*(.36+.64*p.v)*(.78+.22*Math.sin(p.v*Math.PI*7))*(.62+.38*Math.abs(Math.cos(p.ang+rot)))), p.col);
       }
     }
   }
@@ -725,8 +725,8 @@ function drawSceneGL(now){
       const x = CX + Math.cos(ang)*rad, y = TOPY + (BASEY-TOPY)*v + Math.sin(ang)*rad*.16;
       const front = Math.sin(ang) > -.25;
       const tw = .75 + .25*Math.sin(now*.003 + r.tw);
-      pushP(x, y, r.size*1.9, (front ? .2 : .06)*tw, "#ff8fb8");
-      pushP(x, y, r.size*.8, (front ? .55 : .16)*tw, "#ff9ec4");
+      pushP(x, y, r.size*1.6, (front ? .16 : .05)*tw, "#ff8fb8");
+      pushP(x, y, r.size*.65, (front ? .45 : .12)*tw, "#ff9ec4");
       pushP(x, y, r.size*.4, (front ? .65 : .16)*tw, "#ffd6e8");
     }
   }
@@ -750,6 +750,27 @@ function drawSceneGL(now){
       }
       pushP(x1, y1, 1.1, .14*lit, "#ff9ec4");
     }
+  }
+
+  // volumetric glow + sparkle flares + snow (richness layer)
+  if(pLight > 0){
+    for(let i=0;i<26;i++){
+      const v = (i%13)/12, a = i*2.399 + rot*.4;
+      const r = coneR(v)*.55;
+      pushP(CX + Math.cos(a)*r, TOPY + (BASEY-TOPY)*v + Math.sin(a)*r*.16, 30 + 16*Math.sin(now*.001+i), .09*pLight, "#ff9ec4");
+    }
+    pushP(CX, BASEY + SH*.015, BASEW*.62, .10*pLight, "#ff9ec4");
+    pushP(CX, BASEY + SH*.01, BASEW*.34, .12*pLight, "#ffd6e8");
+    for(let i=0;i<130;i++){
+      const v = ((i*37)%100)/100, a = i*2.399 + rot;
+      const r = coneR(v)*.92;
+      const tw = Math.pow(.5 + .5*Math.sin(now*.004 + i*1.7), 6);
+      if(tw > .25) pushP(CX + Math.cos(a)*r, TOPY + (BASEY-TOPY)*v + Math.sin(a)*r*.16, 2.2 + 2.6*tw, .5*tw*pLight, "#ffffff");
+    }
+  }
+  for(let i=0;i<140;i++){
+    const sx = ((i*173) % 1000)/1000*SW, sy = ((now*.012*(1+(i%5)*.3) + i*97) % (SH+40)) - 20;
+    pushP(sx + Math.sin(now*.001+i)*6, sy, .9 + (i%3)*.5, .35, "#ffffff");
   }
 
   // heart + radiating sparkles
