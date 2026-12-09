@@ -897,14 +897,22 @@ function startSynth(){
   };
   tick();
 }
+function preloadMusic(){
+  if(fileAudio) return;
+  fileAudio = new Audio("music.mp3"); fileAudio.loop = true; fileAudio.volume = .9; fileAudio.preload = "auto";
+  fileAudio.load();
+}
 function startMusic(){
   if(!musicOn) return;
   if(audioCtx && audioCtx.state === "suspended") audioCtx.resume();
-  fileAudio = new Audio("music.mp3"); fileAudio.loop = true; fileAudio.volume = .9;
-  fileAudio.play().then(() => { usingFile = true; }).catch(() => { if(musicOn) startSynth(); });
+  preloadMusic();
+  try{ fileAudio.currentTime = 0; }catch(e){}
+  const p = fileAudio.play();
+  if(p) p.then(() => { usingFile = true; }).catch(() => { if(musicOn && !usingFile) startSynth(); });
 }
+preloadMusic();
 function stopMusic(){
-  if(fileAudio){ fileAudio.pause(); fileAudio = null; }
+  if(fileAudio){ fileAudio.pause(); }
   clearTimeout(musicTimer);
   if(audioCtx){ audioCtx.close(); audioCtx = null; }
 }
