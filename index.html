@@ -319,6 +319,7 @@ function glRender(fade){
     const px = new Uint8Array(4 * 576);
     gl.readPixels(Math.floor(glW/2)-12, Math.floor(glH*0.42)-12, 24, 24, gl.RGBA, gl.UNSIGNED_BYTE, px);
     let sum = 0; for(const v of px) sum += v;
+    window.__glWatch = sum;
     if(sum < 200) disableGL();
   }
   // swap
@@ -339,6 +340,7 @@ function glSelfTest(){
   gl.readPixels(Math.floor(glW/2)-8, Math.floor(glH/2)-8, 16, 16, gl.RGBA, gl.UNSIGNED_BYTE, px);
   let sum = 0; for(const v of px) sum += v;
   glFrames = 0;
+  window.__glTestSum = sum;
   if(sum < 100) disableGL();
 }
 
@@ -990,6 +992,11 @@ function loop(now){
   const t = playing ? (now - playStart)/1000 : -1;
   if(t >= 0){ renderCode(t); renderText(t); }
   requestAnimationFrame(loop);
+  if(new URLSearchParams(location.search).get("debug") === "1"){
+    let d = document.getElementById("dbg");
+    if(!d){ d = document.createElement("div"); d.id = "dbg"; d.style.cssText = "position:fixed;left:8px;bottom:8px;z-index:99;color:#0f0;background:rgba(0,0,0,.7);font:12px monospace;padding:6px;white-space:pre"; document.body.appendChild(d); }
+    d.textContent = "GL_OK=" + GL_OK + " testSum=" + window.__glTestSum + " watch=" + window.__glWatch + " frames=" + glFrames + " count=" + glCount + " err=" + (gl ? gl.getError() : "-") + " NP=" + NP + " parts=" + parts.length;
+  }
 }
 addEventListener("resize", fitStage);
 fitStage();
